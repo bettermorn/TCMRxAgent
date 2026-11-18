@@ -1,0 +1,49 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: tcm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tcm}
+      POSTGRES_DB: tcmrx
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcm -d tcmrx"]
+      interval: 5s
+      retries: 10
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    env_file: [./config.env]        # 其余变量（DEEPSEEK_*、INTERNAL_KEY、JWT_SECRET 等）来自 config.env
+    environment:
+      DATABASE_URL: postgresql://tcm:${POSTGRES_PASSWORD:-tcm}@db:5432/tcmrx
+      INTERNAL_KEY: ${INTERNAL_KEY:-change-me}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      DEEPSEEK_SEARCH_MODE: ${DEEPSEEK_SEARCH_MODE:-fallback}
+      PLANNER_MODE: ${PLANNER_MODE:-rule}
+      USER_HASH_SALT: ${USER_HASH_SALT:-change-me-too}
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: [./config.env]
+    environment:
+      DATABASE_URL: postgresql://tcm:${POSTGRES_PASSWORD:-tcm}@db:5432/tcmrx
+      AGENT_URL: http://agent:8000
+      INTERNAL_KEY: ${INTERNAL_KEY:-change-me}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      STATIC_DIR: /app/public
+    depends_on: [agent]
+    ports: ["3001:3001"]
+
+volumes:
+  pgdata:

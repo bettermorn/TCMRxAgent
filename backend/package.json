@@ -1,0 +1,25 @@
+{
+  "name": "tcmrx-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TCMRx Agent 的 Node 后台（BFF）：认证、会话/消息持久化、反馈、限流、SSE 代理 Python Agent",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "zod": "^3.24.1"
+  }
+}
