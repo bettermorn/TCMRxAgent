@@ -27,42 +27,47 @@
 
 ```mermaid
 flowchart LR
-    U(["学习者<br/>浏览器"])
+    U(["学习者 · 浏览器"])
 
     subgraph FE["前端 · React + Vite :5173"]
         direction TB
-        FE1["问答与患者信息表单"]
+        FE1["问答 + 患者信息表单"]
         FE2["开方理由卡片<br/>证据 / 知识图谱 / Agent 轨迹"]
         FE3["方剂百科"]
+        FE1 --> FE2
+        FE1 --> FE3
     end
 
     subgraph BE["后台 · Node + Express :3001（BFF）"]
         direction TB
-        BE1["身份：JWT 注册登录 / 游客匿名 ID"]
-        BE2["限流 · 参数校验 · 会话隔离"]
-        BE3["会话 / 消息 / 反馈 持久化"]
+        BE1["身份识别<br/>JWT 登录 / 游客匿名 ID"]
+        BE2["限流 · 参数校验"]
+        BE3["会话 · 消息 · 反馈 持久化"]
         BE4["SSE 流式转发"]
+        BE1 --> BE2 --> BE3 --> BE4
     end
 
     subgraph AG["Agent · Python + FastAPI :8000"]
         direction TB
-        AG1["护栏<br/>输入 · 用药安全 · 输出"]
-        AG2["任务拆解<br/>规则规划 / LLM 规划"]
+        AG1["输入护栏"]
+        AG2["任务拆解 · 意图规划"]
         AG3["工具层<br/>辨证 · RAG · 知识图谱 · 条文 · 安全审查 · 联网检索"]
-        AG4["记忆<br/>工作 · 逐轮 · 长期向量"]
-        AG5["回答合成<br/>模板 + 可选 LLM 润色"]
-        AG6["审计哈希链"]
+        AG4["回答合成 + 可选 LLM 润色"]
+        AG5["输出护栏"]
+        AG1 --> AG2 --> AG3 --> AG4 --> AG5
+        MEM["记忆<br/>工作 · 逐轮 · 长期"]
+        AUD["审计哈希链"]
     end
 
-    subgraph DB[("PostgreSQL + pgvector")]
+    subgraph DB["PostgreSQL + pgvector"]
         direction TB
-        D1["app_*<br/>用户 · 会话 · 消息 · 反馈"]
-        D2["kb_*<br/>方剂 · 药物 · 条文 · 文本块+向量"]
-        D3["kg_*<br/>知识图谱 节点 / 边"]
-        D4["mem_* · agent_audit<br/>记忆 · 审计"]
+        D1[("app_*<br/>用户 · 会话 · 消息 · 反馈")]
+        D2[("kb_*<br/>方剂 · 药物 · 条文 · 文本块+向量")]
+        D3[("kg_*<br/>知识图谱 节点 / 边")]
+        D4[("mem_* · agent_audit<br/>记忆 · 审计")]
     end
 
-    subgraph EXT["外部服务（可选，失败自动降级）"]
+    subgraph EXT["外部服务（可选，失败自动降级为本地模板）"]
         direction TB
         X1["DeepSeek LLM<br/>/chat/completions"]
         X2["DeepSeek Search<br/>/v1/tools/search"]
@@ -71,23 +76,38 @@ flowchart LR
 
     CFG[/"config.env<br/>全部环境变量"/]
 
-    U <-->|HTTPS| FE
-    FE <-->|"/api · JSON · SSE"| BE
-    BE <-->|"请求头 x-internal-key"| AG
-    BE --> D1
-    AG --> D2
-    AG --> D3
-    AG --> D4
-    AG -.->|润色 / 规划| X1
-    AG -.->|联网参考| X2
-    X2 -.-> X3
+    U <-->|HTTPS| FE1
+    FE1 <-->|"/api · JSON · SSE"| BE1
+    BE4 <-->|"x-internal-key"| AG1
+    BE3 --> D1
 
-    CFG -.-> BE
-    CFG -.-> AG
+    AG3 --> D2
+    AG3 --> D3
+    MEM --> D4
+    AUD --> D4
+    AG2 -.- MEM
+    AG5 -.- AUD
 
-    classDef opt stroke-dasharray: 5 5
-    class EXT opt
+    AG4 -.->|润色 / 规划| X1
+    AG3 -.->|联网参考| X2
+    AG3 -.->|摘要过短时抓正文| X3
+
+    CFG -.-> BE1
+    CFG -.-> AG1
+
+    classDef fe fill:#e8f1fb,stroke:#2f6fb0,color:#12263f
+    classDef be fill:#eaf6ec,stroke:#2e8b57,color:#12301c
+    classDef ag fill:#fff4e0,stroke:#d68910,color:#3d2a05
+    classDef db fill:#f1e9fa,stroke:#7d3c98,color:#2a1238
+    classDef ext fill:#f2f2f2,stroke:#888,color:#333,stroke-dasharray: 5 5
+    class FE1,FE2,FE3 fe
+    class BE1,BE2,BE3,BE4 be
+    class AG1,AG2,AG3,AG4,AG5,MEM,AUD ag
+    class D1,D2,D3,D4 db
+    class X1,X2,X3 ext
 ```
+
+**图例**：实线箭头为同步调用 / 数据读写，虚线为可选依赖或旁路关联。后台（绿）只写 `app_*`；Agent（橙）只写 `kb_* / kg_* / mem_* / agent_audit`。外部服务（灰色虚线框）不可用或未配置时，系统自动回退到纯本地模板模式。
 
 ### 2.2 一次问答的完整时序
 
