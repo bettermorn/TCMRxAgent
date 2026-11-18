@@ -21,24 +21,313 @@
 
 ## 2. 架构
 
-```
-┌────────────┐   /api (JWT/匿名ID, 限流, SSE)   ┌──────────────┐   内部密钥    ┌─────────────────────────┐
-│ React 前端 │ ───────────────────────────────▶ │ Node 后台    │ ────────────▶ │ Python Agent (FastAPI)  │
-│ Vite       │ ◀─────────── SSE 流 ──────────── │ Express BFF  │ ◀──────────── │                         │
-└────────────┘                                   │ 会话/消息/反馈│               │  护栏→记忆→抽取→规划    │
-                                                 └──────┬───────┘               │  →工具(辨证/RAG/KG/安全)│
-                                                        │                       │  →合成→输出护栏→审计    │
-                                                        ▼                       └───────────┬─────────────┘
-                                              ┌──────────────────────────────────────────────▼───────┐
-                                              │ PostgreSQL + pgvector                                  │
-                                              │ app_*  业务表（用户/会话/消息/反馈）                    │
-                                              │ kb_*   专业知识库（方剂/药物/条文/文本块+向量）          │
-                                              │ kg_*   知识图谱（节点/边）                              │
-                                              │ mem_*  记忆（会话状态/逐轮/长期向量）  agent_audit 审计链 │
-                                              └────────────────────────────────────────────────────────┘
+### 2.1 总体架构
+
+三层结构：React 前端 → Node 后台（BFF，负责身份、会话持久化、限流、SSE 转发）→ Python Agent（负责医学推理）。两个后端服务共用一个 PostgreSQL（含 pgvector），各自只写自己的表。外部服务（DeepSeek）可选，不可用时系统自动降级为纯本地模板模式。
+
+```mermaid
+flowchart LR
+    U(["学习者<br/>浏览器"])
+
+    subgraph FE["前端 · React + Vite :5173"]
+        direction TB
+        FE1["问答与患者信息表单"]
+        FE2["开方理由卡片<br/>证据 / 知识图谱 / Agent 轨迹"]
+        FE3["方剂百科"]
+    end
+
+    subgraph BE["后台 · Node + Express :3001（BFF）"]
+        direction TB
+        BE1["身份：JWT 注册登录 / 游客匿名 ID"]
+        BE2["限流 · 参数校验 · 会话隔离"]
+        BE3["会话 / 消息 / 反馈 持久化"]
+        BE4["SSE 流式转发"]
+    end
+
+    subgraph AG["Agent · Python + FastAPI :8000"]
+        direction TB
+        AG1["护栏<br/>输入 · 用药安全 · 输出"]
+        AG2["任务拆解<br/>规则规划 / LLM 规划"]
+        AG3["工具层<br/>辨证 · RAG · 知识图谱 · 条文 · 安全审查 · 联网检索"]
+        AG4["记忆<br/>工作 · 逐轮 · 长期向量"]
+        AG5["回答合成<br/>模板 + 可选 LLM 润色"]
+        AG6["审计哈希链"]
+    end
+
+    subgraph DB[("PostgreSQL + pgvector")]
+        direction TB
+        D1["app_*<br/>用户 · 会话 · 消息 · 反馈"]
+        D2["kb_*<br/>方剂 · 药物 · 条文 · 文本块+向量"]
+        D3["kg_*<br/>知识图谱 节点 / 边"]
+        D4["mem_* · agent_audit<br/>记忆 · 审计"]
+    end
+
+    subgraph EXT["外部服务（可选，失败自动降级）"]
+        direction TB
+        X1["DeepSeek LLM<br/>/chat/completions"]
+        X2["DeepSeek Search<br/>/v1/tools/search"]
+        X3["DeepSeek Fetch<br/>/v1/tools/fetch"]
+    end
+
+    CFG[/"config.env<br/>全部环境变量"/]
+
+    U <-->|HTTPS| FE
+    FE <-->|"/api · JSON · SSE"| BE
+    BE <-->|"请求头 x-internal-key"| AG
+    BE --> D1
+    AG --> D2
+    AG --> D3
+    AG --> D4
+    AG -.->|润色 / 规划| X1
+    AG -.->|联网参考| X2
+    X2 -.-> X3
+
+    CFG -.-> BE
+    CFG -.-> AG
+
+    classDef opt stroke-dasharray: 5 5
+    class EXT opt
 ```
 
-### Agent 的五个基本组成
+### 2.2 一次问答的完整时序
+
+下图对应 `agent.ask()` 的八个阶段（图中 ①–⑧ 与代码注释编号一致）；以"症状求方"为例。被输入护栏拦截时提前返回，不做任何推荐。任何环节出错，Agent 会发出 SSE `error` 事件，Node 转发给前端。
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as 学习者
+    participant F as React 前端
+    participant B as Node 后台
+    participant A as Python Agent
+    participant P as PostgreSQL
+    participant D as DeepSeek（可选）
+
+    U->>F: 输入症状 + 患者信息
+    F->>B: POST /api/chat/stream（Bearer 或 x-anonymous-id）
+    B->>B: 身份识别 · 限流 · 参数校验
+    B->>P: 创建 / 校验会话归属（app_conversations）
+    B-->>F: SSE：meta（conversationId）
+    B->>A: POST /ask/stream（请求头 x-internal-key）
+
+    A->>P: ① 加载会话记忆
+    A->>A: ② 输入护栏（急症 / 自伤 / 提示注入 / 越权停药）
+    alt 命中拦截
+        A-->>B: 拦截回复（引导就医），不做任何推荐
+    else 放行
+        A->>A: ③ 症状抽取（含否定词、脉舌）
+        A->>A: ④ 任务拆解 → 子任务列表
+        A->>A: ⑤ 与记忆中的症状合并
+        A->>A: ⑥ 辨证打分 rank_formulas
+        A->>P: 知识图谱扩展 kg_expand
+        A->>P: RAG 混合检索（pgvector + 关键词 + RRF）
+        A->>P: 条文溯源 clauses
+        A->>A: 用药安全审查（孕妇 / 儿童 / 基础病 / 毒性）
+        opt 联网模式开启且需要补充
+            A->>D: ⑥.5 Search（只带 伤寒论+方名+症状词）
+            D-->>A: 结果；摘要过短再 Fetch 抓正文
+        end
+        A->>A: 回答合成（模板）
+        opt 已配置 DEEPSEEK_API_KEY
+            A->>D: ⑦ LLM 润色
+            D-->>A: 润色文本
+        end
+        A->>A: 输出护栏（条号 / 方名核验、剥离克数）<br/>不通过则回退模板
+        A->>P: ⑧ 保存记忆 · 写审计链
+        A-->>B: SSE：trace*（逐步产生）→ delta*（回答分片）→ final
+        B-->>F: 实时转发 trace / delta
+    end
+    Note over B,P: final 到达后，Node 先把问答两条消息落库，<br/>再发出带 messageId 的 final（前端据此提交 👍/👎）
+    B->>P: 写入用户消息 + 助手消息（app_messages）
+    B-->>F: SSE：final（conversationId, messageId, reply）
+    F-->>U: 方剂卡片 + 开方理由 + 证据 / 图谱 / 轨迹
+```
+
+### 2.3 Agent 内部：意图路由与工具
+
+规划器（`core/planner.py`）先判断意图，再决定调用哪些工具；LLM 规划模式下也只能从白名单工具里选。
+
+```mermaid
+flowchart TB
+    Q["用户问题"] --> G{"输入护栏"}
+    G -->|"拦截"| BL["拦截回复<br/>引导就医 / 拒绝越权"]
+    G -->|"放行"| EX["症状抽取"]
+    EX --> PL{"规划器<br/>识别意图"}
+
+    PL -->|"greeting / meta<br/>out_of_scope"| SR["简单回复"]
+    PL -->|"recommend<br/>症状求方"| R["rank_formulas → kg_expand<br/>→ retrieve → clauses → safety_review"]
+    PL -->|"explain / followup<br/>为什么用此方"| E["retrieve → clauses<br/>+ 古籍论述"]
+    PL -->|"compare<br/>两方区别"| C["kg 鉴别 → retrieve<br/>→ clauses → safety_review"]
+    PL -->|"modify<br/>加减"| M["modifications → kg_expand<br/>→ retrieve → safety_review"]
+    PL -->|"herb<br/>药物 / 方义"| H["herb_info → retrieve → clauses"]
+    PL -->|"safety<br/>禁忌"| S["safety_review → clauses"]
+    PL -->|"source<br/>出处条文"| O["clauses → retrieve"]
+
+    R --> WEB
+    E --> WEB
+    C --> WEB
+    M --> WEB
+    H --> WEB
+    S --> WEB
+    O --> WEB
+
+    WEB{"联网模式<br/>fallback / supplement / primary"} -.->|"web_search<br/>仅作参考证据"| FIN
+    WEB --> FIN["输出护栏 + 可选 LLM 润色<br/>不通过则回退模板"]
+    FIN --> MEM["保存记忆 · 写审计"]
+    MEM --> OUT["AgentReply<br/>答案 / 候选方 / 证据 / 图谱 / 轨迹"]
+    SR --> OUT
+    BL --> OUT
+
+    classDef guard fill:#fde8e8,stroke:#c0392b
+    classDef opt stroke-dasharray: 5 5
+    class G,BL,FIN guard
+    class WEB opt
+```
+
+### 2.4 数据与知识库
+
+知识库有三种形态，由 `knowledge/ingest.py` 一次摄取、写入同一个库：结构化（方剂/药物/条文）、向量化（文本块，供 RAG）、图结构（知识图谱）。
+
+```mermaid
+flowchart LR
+    subgraph SRC["数据来源"]
+        S1["伤寒论方剂整理.md<br/>112 方 · 方族比较 · 方后注"]
+        S2["457-伤寒论.txt<br/>398 条原文（GB18030）"]
+        S3["corpus/*.txt<br/>历代古籍 8 部"]
+        S4["knowledge/data/*.json<br/>词表 · 药物 · 六经 · 安全规则<br/>112 方辨证画像（手工整理）"]
+    end
+
+    ING["ingest.py<br/>解析 · 校正 · 切块 · 嵌入"]
+
+    subgraph STORE["PostgreSQL + pgvector"]
+        direction TB
+        K1["kb_formulas · kb_herbs<br/>kb_clauses · kb_meta"]
+        K2["kb_chunks<br/>文本块 + vector"]
+        K3["kg_nodes · kg_edges"]
+    end
+
+    subgraph USE["运行时使用"]
+        direction TB
+        U1["辨证打分<br/>syndrome.py"]
+        U2["RAG 混合检索<br/>rag.py"]
+        U3["图谱推理<br/>kg.py"]
+        U4["护栏<br/>guardrails.py"]
+    end
+
+    S1 --> ING
+    S2 --> ING
+    S3 --> ING
+    S4 --> ING
+    ING --> K1
+    ING --> K2
+    ING --> K3
+
+    K1 --> U1
+    S4 -.->|"启动时载入内存"| U1
+    S4 -.-> U4
+    K2 --> U2
+    K3 --> U3
+    K1 --> U4
+```
+
+**数据库表归属**（避免两个服务互相写对方的表）：
+
+```mermaid
+erDiagram
+    app_users {
+        bigint id PK
+        text username UK
+        text password_hash "bcrypt"
+        text role "默认 student"
+    }
+    app_conversations {
+        text id PK "= Agent 的 session_id"
+        text user_key "u:用户id 或 a:匿名ID"
+        text title
+        jsonb patient
+    }
+    app_messages {
+        bigint id PK
+        text conv_id FK
+        text role "user | assistant"
+        text content
+        jsonb payload "Agent 完整回复"
+    }
+    app_feedback {
+        bigint id PK
+        bigint message_id FK
+        text user_key "与 message_id 联合唯一"
+        smallint rating "-1 | 1"
+    }
+    mem_session {
+        text session_id PK
+        text user_hash
+        jsonb state "症状槽位 / 焦点方剂"
+        text summary
+    }
+    mem_turns {
+        bigint id PK
+        text session_id "逻辑关联"
+        text role
+        text content "已脱敏"
+    }
+    mem_long {
+        bigint id PK
+        text user_hash
+        text kind "学习画像 / 咨询摘要"
+        vector embedding
+    }
+    agent_audit {
+        bigint id PK
+        text event
+        text prev_hash
+        text hash "哈希链"
+    }
+    kb_formulas {
+        text name PK
+        text channel "所属六经"
+        jsonb data
+    }
+    kb_herbs {
+        text name PK
+        jsonb data
+    }
+    kb_clauses {
+        int no PK "1-398"
+        text text
+    }
+    kb_chunks {
+        int id PK
+        text doc_type "clause|formula|family|modification|book"
+        text source
+        text ref "定位串，非外键"
+        vector embedding "RAG 检索"
+    }
+    kg_nodes {
+        int id PK
+        text type "Formula|Herb|Feature|Channel…"
+        text name
+    }
+    kg_edges {
+        int id PK
+        int src FK
+        int dst FK
+        text rel "COMPOSED_OF|TREATS|DERIVED_FROM…"
+    }
+
+    app_conversations ||--o{ app_messages : "FK · 级联删除"
+    app_messages ||--o{ app_feedback : "FK · 级联删除"
+    kg_nodes ||--o{ kg_edges : "src / dst · FK 级联删除"
+    app_users ||..o{ app_conversations : "user_key（逻辑关联）"
+    app_conversations ||..o| mem_session : "id = session_id（逻辑关联）"
+    mem_session ||..o{ mem_turns : "session_id（逻辑关联）"
+    kb_formulas ||..o{ kb_chunks : "ref（逻辑关联）"
+    kb_clauses ||..o{ kb_chunks : "ref（逻辑关联）"
+```
+
+> 实线是数据库外键，虚线是约定的逻辑关联（没有外键约束；匿名用户在 `app_users` 中没有记录，只有 `user_key = a:匿名ID`）。`kb_herbs` 为药物字典，不与其他表建立关联，由 Agent 按药名在内存中查询。`app_*` 由 Node 后台创建和写入；`kb_* / kg_* / mem_* / agent_audit` 由 Python Agent 创建和写入，两个服务互不写对方的表。两侧靠"会话 ID 一致"把业务会话和 Agent 记忆对应起来；`mem_long` 按 `user_hash` 关联用户，`agent_audit` 靠 `prev_hash → hash` 串成链。
+
+### 2.5 Agent 的五个基本组成
 
 | 组成 | 位置 | 实现 |
 |---|---|---|
