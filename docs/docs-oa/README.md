@@ -10,7 +10,7 @@
 | `OA-CQ-v0.1.md` | CQ 清单与验收标准 | 8 条 CQ，全部要求带条文号、原文单位 |
 | `Agent-Design-Card.md` | 智能体设计卡 | 辅助决策型；不给现代克数、不做诊疗、急危重症引导就医、信息不足先追问 |
 
-## 哪些是真的，哪些是我补写的
+## 内容说明
 
 **真的（已对照 `伤寒论方剂整理.md` 逐条核对）**
 
@@ -21,7 +21,7 @@
 - 知识图谱的节点与关系类型（Formula/Herb/Feature…；COMPOSED_OF、TREATS、MODIFIES、CITED_IN、CONTRASTS_WITH、CONTRAINDICATED_FOR）取自 TCMRxAgent 的 `core/kg.py`。
 - 教学辅助、不给现代克数、急危重症拦截、信息不足追问、Top-3 与条文溯源，取自 TCMRxAgent 的 README。
 
-**我补写的（示意）**
+**补写的（示意）**
 
 - 访谈内容、业务方姓名、签字栏、日期——现在集中在 `interview-notes.md`，并明确标注为示意记录。
 - 术语表里"疑似同义词""疑似多义"的判断，以及冲突矩阵的"处理决定"。这是演示 OA 的思考方式，不是中医学术结论。
