@@ -8,17 +8,18 @@
 
 ## 1. 功能一览
 
-| 功能 | 说明 |
-|---|---|
-| 症状求方 | 抽取症状/否定症状/脉舌 → 对 112 首方做可解释打分 → 给出 Top-3，并逐项列出"哪条症状对应方证的哪个要点" |
-| 开方理由 | 症状—方证对应、《伤寒论》条文依据、病机治法、君臣佐使、易混方鉴别、与当前病例不吻合之处、还需确认的信息 |
-| 追问 | 信息不足或前两名接近时，生成**能区分候选方**的追问，而不是硬给结论 |
-| 方剂追问 | 为什么用 / 比较 / 加减 / 药物作用 / 出处条文 / 禁忌；支持"它""这个方"指代 |
-| 多轮记忆 | 同一会话内症状累积；跨会话记录学习过的方剂 |
-| 方剂百科 | 浏览 112 首方：组成、条文、方族来历、变方、鉴别、知识图谱 |
-| 本体浏览 | 查看 OWL 2 本体概念层（类 / 属性 / domain·range）、示例数据（桂枝汤类方的组成·条文·加减·鉴别）、8 条 CQ 的自动验收结果；数据来自 `ontology/*.ttl`（rdflib 解析），见 §2.6 |
-| 透明度 | 前端可查看检索证据、知识图谱子图、**Agent 执行轨迹**（任务拆解→工具调用→结果） |
-| 隐私 | 游客/登录两种身份；PII 脱敏；一键删除个人数据（含长期记忆） |
+
+| 功能     | 说明                                                                                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 症状求方 | 抽取症状/否定症状/脉舌 → 对 112 首方做可解释打分 → 给出 Top-3，并逐项列出"哪条症状对应方证的哪个要点"                                                                       |
+| 开方理由 | 症状—方证对应、《伤寒论》条文依据、病机治法、君臣佐使、易混方鉴别、与当前病例不吻合之处、还需确认的信息                                                                      |
+| 追问     | 信息不足或前两名接近时，生成**能区分候选方**的追问，而不是硬给结论                                                                                                            |
+| 方剂追问 | 为什么用 / 比较 / 加减 / 药物作用 / 出处条文 / 禁忌；支持"它""这个方"指代                                                                                                     |
+| 多轮记忆 | 同一会话内症状累积；跨会话记录学习过的方剂                                                                                                                                    |
+| 方剂百科 | 浏览 112 首方：组成、条文、方族来历、变方、鉴别、知识图谱                                                                                                                     |
+| 本体浏览 | 查看 OWL 2 本体概念层（类 / 属性 / domain·range）、示例数据（桂枝汤类方的组成·条文·加减·鉴别）、8 条 CQ 的自动验收结果；数据来自`ontology/*.ttl`（rdflib 解析），见 §2.6 |
+| 透明度   | 前端可查看检索证据、知识图谱子图、**Agent 执行轨迹**（任务拆解→工具调用→结果）                                                                                              |
+| 隐私     | 游客/登录两种身份；PII 脱敏；一键删除个人数据（含长期记忆）                                                                                                                   |
 
 ## 2. 架构
 
@@ -350,25 +351,27 @@ erDiagram
 
 ### 2.5 Agent 的五个基本组成
 
-| 组成 | 位置 | 实现 |
-|---|---|---|
-| **任务拆解** | `core/planner.py` | 规则规划（默认）识别意图并拆为子任务（如 `extract→rank→kg_expand→retrieve→clauses→safety_review`）；`PLANNER_MODE=llm` 时由 LLM 规划，**只允许白名单工具**，失败回退规则 |
-| **工具调用** | `core/tools.py`, `core/agent.py` | 注册表式工具（名称/描述/参数/耗时/错误统一处理），每次调用写入轨迹：`extract_symptoms` `rank_formulas` `kg_expand` `retrieve` `clauses` `safety_review` `herb_info` |
-| **记忆** | `core/memory.py` | ① 工作记忆：会话槽位（已确认/否认症状、脉舌、患者信息、焦点方剂、已追问项）② 逐轮记录（脱敏）③ 长期记忆：咨询摘要向量 + 学习画像 |
-| **护栏** | `core/guardrails.py` | 输入（急症/自伤/提示注入/越权停药）、用药安全（孕妇/儿童/老人/基础病/毒性药）、输出（剥离模型生成的克数、绝对化承诺、未经证据支持的条号与方名） |
-| **专业知识库** | `knowledge/` | 见下 |
+
+| 组成           | 位置                             | 实现                                                                                                                                                                         |
+| -------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **任务拆解**   | `core/planner.py`                | 规则规划（默认）识别意图并拆为子任务（如`extract→rank→kg_expand→retrieve→clauses→safety_review`）；`PLANNER_MODE=llm` 时由 LLM 规划，**只允许白名单工具**，失败回退规则 |
+| **工具调用**   | `core/tools.py`, `core/agent.py` | 注册表式工具（名称/描述/参数/耗时/错误统一处理），每次调用写入轨迹：`extract_symptoms` `rank_formulas` `kg_expand` `retrieve` `clauses` `safety_review` `herb_info`          |
+| **记忆**       | `core/memory.py`                 | ① 工作记忆：会话槽位（已确认/否认症状、脉舌、患者信息、焦点方剂、已追问项）② 逐轮记录（脱敏）③ 长期记忆：咨询摘要向量 + 学习画像                                          |
+| **护栏**       | `core/guardrails.py`             | 输入（急症/自伤/提示注入/越权停药）、用药安全（孕妇/儿童/老人/基础病/毒性药）、输出（剥离模型生成的克数、绝对化承诺、未经证据支持的条号与方名）                              |
+| **专业知识库** | `knowledge/`                     | 见下                                                                                                                                                                         |
 
 ### 2.6 本体层（`ontology/`，赛道 B · 桂枝汤类方最小集）
 
 除数据库知识库外，项目还有一层独立的 **OWL 2 本体**，用形式化方式回答胜任力问题（CQ），并与 `docs/docs-oa/` 的本体架构文档（业务访谈记录、术语表、冲突矩阵、CQ 清单、设计卡）一一对应。
 
-| 文件 | 内容 |
-|---|---|
-| `ontology/ontology.ttl` | 最小概念层：5 个类（`Formula` 方剂 / `Herb` 药物 / `Ingredient` 组成 / `Feature` 症状证候要点 / `Clause` 条文）、11 个对象属性、4 个数据属性，全部带中文 `rdfs:label` / `rdfs:comment` 与 domain/range，类间互斥。原文剂量（"三两/十二枚"）用中间类 `Ingredient` 承载——它只能挂在"某方里的某药"上，不能挂在药物或方剂上 |
-| `ontology/shapes.ttl` | SHACL 约束：核心类必有中文 label；组成行的药 / 方 / 来源条文三者必填；`clauseNumber` 限 1–398；**原文剂量不得出现"克/g"**（落实设计卡"不给现代克数"） |
-| `ontology/data.ttl` | 最小示例数据：7 首方、10 味药、13 条组成行、13 条条文。条文 12/14/20/21/31/35/63/162 带逐字核对的原文；条文 14 的药物表与林亿按语不一致，**两版并列、不裁决**；42/234/276/372/387 按 CQ-08 登记条号 |
-| `ontology/queries.rq` | 8 条 SPARQL，与 `OA-CQ-v0.1.md` 的 CQ-01～08 一一对应，每条标注期望行数 |
-| `scripts/check_ontology.py` | 一键验收脚本：rdflib 加载 → pyshacl 按 `shapes.ttl` 校验 → 逐条执行 CQ 并与期望行数比对 |
+
+| 文件                        | 内容                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ontology/ontology.ttl`     | 最小概念层：5 个类（`Formula` 方剂 / `Herb` 药物 / `Ingredient` 组成 / `Feature` 症状证候要点 / `Clause` 条文）、11 个对象属性、4 个数据属性，全部带中文 `rdfs:label` / `rdfs:comment` 与 domain/range，类间互斥。原文剂量（"三两/十二枚"）用中间类 `Ingredient` 承载——它只能挂在"某方里的某药"上，不能挂在药物或方剂上 |
+| `ontology/shapes.ttl`       | SHACL 约束：核心类必有中文 label；组成行的药 / 方 / 来源条文三者必填；`clauseNumber` 限 1–398；**原文剂量不得出现"克/g"**（落实设计卡"不给现代克数"）                                                                                                                                                                    |
+| `ontology/data.ttl`         | 最小示例数据：7 首方、10 味药、13 条组成行、13 条条文。条文 12/14/20/21/31/35/63/162 带逐字核对的原文；条文 14 的药物表与林亿按语不一致，**两版并列、不裁决**；42/234/276/372/387 按 CQ-08 登记条号                                                                                                                       |
+| `ontology/queries.rq`       | 8 条 SPARQL，与`OA-CQ-v0.1.md` 的 CQ-01～08 一一对应，每条标注期望行数                                                                                                                                                                                                                                                    |
+| `scripts/check_ontology.py` | 一键验收脚本：rdflib 加载 → pyshacl 按`shapes.ttl` 校验 → 逐条执行 CQ 并与期望行数比对                                                                                                                                                                                                                                  |
 
 ```bash
 python scripts/check_ontology.py    # SHACL 不过 / 任一 CQ 零命中 / 行数与期望不符 → 退出码 1
@@ -377,6 +380,8 @@ python scripts/check_ontology.py    # SHACL 不过 / 任一 CQ 零命中 / 行�
 本体内容已接入前端：侧边栏 **🧩 本体浏览**，三个页签分别展示概念层、示例数据（组成 / 主治 / 加减 / 鉴别 / 条文 / 按语）与 CQ 验收结果；数据由 Agent 端点 `GET /ontology`、`/ontology/data`、`/ontology/cq` 提供（rdflib 解析 TTL），经 Node 后台透传。命名空间为 `https://tcmrx.example.org/ontology#`（占位域名，正式部署后全局替换即可）。
 
 **有意不建模**（留档于 ontology.ttl 头部注释）：流程步骤、`Pattern` 证候类（8 条 CQ 均未覆盖）、炮制（术语表待确认项）、剂量换算。
+
+> 演示脚本与讲解要点见 **[DEMO.md](DEMO.md)**（入口位置、逐幕点击路径、CQ 逐条结果、现场验收与负向演示、已知边界）。
 
 ### RAG / 知识图谱 / 记忆如何协作
 
@@ -399,12 +404,13 @@ python scripts/check_ontology.py    # SHACL 不过 / 任一 CQ 零命中 / 行�
 
 ## 3. 数据来源与处理
 
-| 来源 | 用途 |
-|---|---|
-| `伤寒论方剂整理.md`（提供） | 112 方的组成/煎服法/条文症状原文与白话、方族比较、方后注加减、林亿按语、剂量异文 → 由 `knowledge/parser.py` 解析 |
-| `457-伤寒论.txt`（提供） | 398 条原文。GB18030 编码，含转码错字（如"大盒饭"→大便、"根据"→依），在解析时修正 |
-| `corpus/*.txt` | 从公开仓库 [xiaopangxia/TCM-Ancient-Books](https://github.com/xiaopangxia/TCM-Ancient-Books) 下载的古籍文本（8 部），用于 RAG 补充历代注家论述 |
-| `knowledge/data/*.json` | **手工整理**：症状词表（含口语别名与否定说法）、药物简表、六经概要、鉴别要点、安全规则、112 方辨证画像 |
+
+| 来源                        | 用途                                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `伤寒论方剂整理.md`（提供） | 112 方的组成/煎服法/条文症状原文与白话、方族比较、方后注加减、林亿按语、剂量异文 → 由`knowledge/parser.py` 解析                              |
+| `457-伤寒论.txt`（提供）    | 398 条原文。GB18030 编码，含转码错字（如"大盒饭"→大便、"根据"→依），在解析时修正                                                            |
+| `corpus/*.txt`              | 从公开仓库[xiaopangxia/TCM-Ancient-Books](https://github.com/xiaopangxia/TCM-Ancient-Books) 下载的古籍文本（8 部），用于 RAG 补充历代注家论述 |
+| `knowledge/data/*.json`     | **手工整理**：症状词表（含口语别名与否定说法）、药物简表、六经概要、鉴别要点、安全规则、112 方辨证画像                                        |
 
 > 手工整理部分（画像权重、药物性味、安全规则）是我依据《伤寒论》原文与通行教材观点归纳的，**未经中医专家审校**。上线给真实学习者之前，应由中医师审校，见 §8。
 
@@ -436,46 +442,138 @@ TCMRxAgent/
 
 ## 5. 快速开始
 
-### 方式 A：Docker（推荐）
+三种跑法任选其一。**推荐方式 A（本地开发）**：三个服务各自热重载，改动即时生效。
+
+### 5.0 前置条件
+
+| 依赖 | 版本 | 检查命令 |
+|---|---|---|
+| Python | 3.10+ | `python3 -V` |
+| Node.js | 18+ | `node -v` |
+| PostgreSQL | 14+ | `psql --version` |
+| pgvector 扩展 | 0.5+ | `psql -d postgres -tAc "SELECT 1 FROM pg_available_extensions WHERE name='vector'"`（有输出即可） |
+
+pgvector 缺失时 Agent 启动会报 `extension "vector" is not available`。Homebrew 用户注意：`brew install pgvector` 默认只装进 postgresql@17/@18，若运行的是 postgresql@16，需针对它源码安装（命令见 §5.5）。
+
+### 5.1 配置（一次性）
+
+**本项目的所有环境变量集中写在项目根目录 `config.env`**（数据库连接、服务端口与密钥、`DEEPSEEK_*`、联网检索、嵌入等，见文件内分组注释）。配置优先级：进程环境变量 > `.env` > `config.env`。`config.env` 含真实密钥，已在 `.gitignore` 中排除，请勿提交。
 
 ```bash
-# 编辑 config.env（所有环境变量集中在此；compose 也会读取它）
+cd /path/to/TCMRxAgent              # 项目根目录
+[ -f config.env ] || cp .env.example config.env   # 仅在缺失时复制，避免覆盖已有真实密钥
+```
+
+最少只需确认数据库四项：
+
+```bash
+grep -E '^(PGHOST|PGPORT|PGUSER|TCM_PGDATABASE)=' config.env
+# PGHOST=localhost  PGPORT=5432  PGUSER=postgres  TCM_PGDATABASE=tcmrx
+```
+
+- `PGUSER` 必须是数据库里**真实存在**的角色（一般安装默认是 `postgres`）。填了不存在的角色会报 `FATAL: role "xxx" does not exist`——示例 URL 里的 `tcm` 只是 Docker 容器内的角色，本机通常没有。
+- 库名用 `TCM_PGDATABASE`（默认 `tcmrx`）；*不读取通用的 `PGDATABASE`*，因为共用的 `config.env` 里它常是其他项目的库名。也可直接设 `DATABASE_URL` 覆盖以上全部。
+- 若启动日志出现「连接角色 'tcm' 不存在，改用 PGUSER='postgres' 重试」，说明**当前终端**还留着旧教程里的 `export DATABASE_URL=...tcm...`（shell 变量优先级最高，会盖过 `config.env`）。程序会自动回退、正常启动；想消掉告警就执行 `unset DATABASE_URL`，或改用新终端。
+- **数据库不用手工创建**：Agent 启动时会自动连接维护库 `postgres` 建库（需 `CREATEDB` 权限），已存在则跳过；认证失败、端口不通等错误会原样报出，不会被误判成"库不存在"。`PG_AUTO_CREATE=false` 可关闭。
+
+### 5.2 方式 A：本地开发（推荐，已验证）
+
+三个终端，都从项目根目录开始。首次启动 Agent 会自动建表并摄取知识库（112 方 / 398 条原文 / 约 2700 文本块，约 3 秒）。
+
+**终端 1 —— Python Agent（:8000）**
+
+```bash
+cd agent
+python3 -m venv .venv && source .venv/bin/activate     # 可选，但推荐
+pip install -r requirements.txt
+uvicorn tcmagent.api:app --port 8000 --reload
+```
+
+首次启动日志会显示"知识库为空，正在自动摄取"，看到 `Application startup complete` 即可。
+
+**终端 2 —— Node 后台（:3001）**
+
+```bash
+cd backend
+npm install
+npm start
+# 预期输出：[tcmrx-backend] listening on :3001  agent=http://localhost:8000
+```
+
+**终端 3 —— 前端（:5173）**
+
+```bash
+cd frontend
+npm install
+npm run dev
+# 预期输出：➜  Local:   http://localhost:5173/
+```
+
+浏览器打开 **http://localhost:5173**。
+
+> **不想开前端 dev server**：在 `frontend/` 执行 `npm run build`，之后只启动终端 1、2，直接访问 **http://localhost:3001**（后台会托管 `frontend/dist`，单端口即可用）。
+
+### 5.3 方式 B：Docker
+
+```bash
+[ -f config.env ] || cp .env.example config.env   # 首次；已有则跳过
 docker compose up --build
 # 打开 http://localhost:3001
 ```
-首次启动 Agent 会自动摄取知识库（约几秒~几十秒）。
 
-### 方式 B：本地开发
+compose 起三个容器：`pgvector`(5432) / `agent`(8000) / `backend`(3001，同源托管前端构建产物)。配置全部来自 `config.env`，compose 仅覆盖容器内必须变化的 `DATABASE_URL`、`AGENT_URL`、`STATIC_DIR`。
 
-前置：Python 3.10+、Node 18+、PostgreSQL 14+ 且安装 **pgvector** 扩展（`CREATE EXTENSION vector` 需要超级用户权限）。
+> ⚠️ 开发环境没有 Docker，`docker-compose.yml` 与两个 Dockerfile **未经实际构建验证**（见 §8）。构建失败时请改用方式 A。
 
-**数据库会在启动时自动创建**（Python Agent 与 Node 后台都会做）：库不存在则连接维护库 `postgres` 创建，已存在则跳过；账号需有 `CREATEDB` 权限，否则会提示手动 `createdb`。认证失败、端口不通等错误会原样报出，不会被误判成"库不存在"。用 `PG_AUTO_CREATE=false` 可关闭。
-**本项目的所有环境变量集中写在项目根目录 `config.env`**（数据库连接、服务端口与密钥、`DEEPSEEK_*`、联网检索、嵌入等，见文件内分组注释）。连接参数复用 `PGHOST/PGPORT/PGUSER/PGPASSWORD`，库名用 **`TCM_PGDATABASE`**（默认 `tcmrx`）；*不读取通用的 `PGDATABASE`*，因为共用的 `config.env` 里它常是其他项目的库名；也可直接设 `DATABASE_URL`。
-配置优先级：进程环境变量 > `.env` > `config.env`。`config.env` 含真实密钥，已在 `.gitignore` 中排除，请勿提交；新环境可参照 `.env.example` 变量清单编写。
+### 5.4 启动自检
 
 ```bash
-# 1) 数据库：无需手动创建（见上）；pgvector 扩展需已安装
-#    Homebrew 用户注意：brew install pgvector 默认只装进 postgresql@17/@18。
-#    若运行的是 postgresql@16，需针对它源码安装：
-#      git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git /tmp/pgvector-src
-#      cd /tmp/pgvector-src && PG_CONFIG=/opt/homebrew/opt/postgresql@16/bin/pg_config make && make install
-
-# 2) Python Agent
-cd agent
-pip install -r requirements.txt
-export DATABASE_URL=postgresql://tcm:tcm@localhost:5432/tcmrx
-python -m tcmagent.knowledge.ingest          # 建表 + 摄取知识库/图谱/向量
-uvicorn tcmagent.api:app --port 8000
-
-# 3) Node 后台（另开终端）
-cd backend && npm install
-DATABASE_URL=... AGENT_URL=http://localhost:8000 npm start      # :3001
-
-# 4) 前端（另开终端）
-cd frontend && npm install && npm run dev                        # :5173，/api 代理到 :3001
+curl -s localhost:8000/healthz      # Agent
+curl -s localhost:3001/api/health   # 后台（内含 Agent 状态）
 ```
 
-命令行体验（无需前后端）：`python -m tcmagent.cli "发热恶寒，无汗而喘，头痛身痛，脉浮紧" --trace`
+期望关键字段：
+
+```json
+{"status":"ok","db":true,"knowledge":true,"llm":true,
+ "ingest":{"formulas":112,"clauses":398,"chunks":2706}}
+{"backend":"ok","db":true,"agent":{"status":"ok","knowledge":true}}
+```
+
+- `db:false` → 数据库未连上，回看 §5.1 的角色/端口。
+- `knowledge:false` → 知识库为空：`cd agent && python -m tcmagent.knowledge.ingest`。
+- `llm:false` → 未配置 `DEEPSEEK_API_KEY`，属正常：全部功能仍可用（模板生成）。
+
+本体层单独验收（不依赖数据库）：
+
+```bash
+python3 scripts/check_ontology.py     # SHACL 校验 + 8 条 CQ，全部达标时退出码 0
+```
+
+### 5.5 常见启动问题
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `FATAL: role "tcm" does not exist` | shell 里残留了旧的 `export DATABASE_URL=postgresql://tcm:...`（进程环境变量优先级高于 `config.env`） | 程序会自动改用 `PGUSER`（默认 `postgres`）并打印「连接角色不存在，改用 PGUSER 重试」；彻底修复：`unset DATABASE_URL` |
+| `数据库连接串无效：invalid dsn: missing "="` | 连接串里的密码是中文占位符（如「密码」），psycopg2 无法解析非 ASCII 密码 | 删掉密码（本机 trust 认证）或填真实密码 |
+| `extension "vector" is not available` | 未安装 pgvector | `brew install pgvector`；postgresql@16 见下方源码安装 |
+| `EADDRINUSE` :8000 / :3001 / :5173 | 端口被占用 | Agent `--port 8001`（同时改 `AGENT_URL`）；后台 `PORT=3002 npm start`；前端 `npm run dev -- --port 5174` |
+| `生产环境必须设置 JWT_SECRET` | `NODE_ENV=production` 且仍用默认密钥 | 在 `config.env` 填入强随机 `JWT_SECRET` |
+| 访问 :3001 白屏 / 404 | 未构建前端 | `cd frontend && npm run build`，或改用 :5173 |
+| `ModuleNotFoundError: No module named 'rdflib'` | 依赖未装全 | `pip install -r agent/requirements.txt` |
+
+pgvector 源码安装（Homebrew postgresql@16）：
+
+```bash
+git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git /tmp/pgvector-src
+cd /tmp/pgvector-src && PG_CONFIG=/opt/homebrew/opt/postgresql@16/bin/pg_config make && make install
+```
+
+### 5.6 命令行体验（不用前后端）
+
+```bash
+cd agent && python -m tcmagent.cli "发热恶寒，无汗而喘，头痛身痛，脉浮紧" --trace
+```
 
 ### 可调配置（`.env.example`）
 
@@ -485,17 +583,18 @@ cd frontend && npm install && npm run dev                        # :5173，/api 
 
 ## 6. API 速览（Node 后台）
 
-| 方法 路径 | 说明 |
-|---|---|
-| `POST /api/auth/register` `login` `GET /api/auth/me` | 注册/登录（bcrypt + JWT）；游客用请求头 `X-Anonymous-Id` |
-| `POST /api/chat` | 问答（JSON） |
-| `POST /api/chat/stream` | 问答（SSE：`meta` → `trace`* → `delta`* → `final`） |
-| `GET/PATCH/DELETE /api/conversations[/:id]` | 会话列表/详情/重命名/删除（严格按用户隔离） |
-| `POST /api/messages/:id/feedback` | 👍/👎 反馈 |
-| `GET /api/formulas[/:name]` `GET /api/graph/:name` | 方剂百科 / 知识图谱子图 |
+
+| 方法 路径                                                   | 说明                                                        |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| `POST /api/auth/register` `login` `GET /api/auth/me`        | 注册/登录（bcrypt + JWT）；游客用请求头`X-Anonymous-Id`     |
+| `POST /api/chat`                                            | 问答（JSON）                                                |
+| `POST /api/chat/stream`                                     | 问答（SSE：`meta` → `trace`* → `delta`* → `final`）      |
+| `GET/PATCH/DELETE /api/conversations[/:id]`                 | 会话列表/详情/重命名/删除（严格按用户隔离）                 |
+| `POST /api/messages/:id/feedback`                           | 👍/👎 反馈                                                  |
+| `GET /api/formulas[/:name]` `GET /api/graph/:name`          | 方剂百科 / 知识图谱子图                                     |
 | `GET /api/ontology` `/api/ontology/data` `/api/ontology/cq` | 本体概念层 / 示例数据 / CQ 验收结果（透传 Agent，无需登录） |
-| `GET /api/me/learning` `DELETE /api/me/data` | 学习画像 / 删除我的全部数据 |
-| `GET /api/health` | 健康检查（后台+库+Agent） |
+| `GET /api/me/learning` `DELETE /api/me/data`                | 学习画像 / 删除我的全部数据                                 |
+| `GET /api/health`                                           | 健康检查（后台+库+Agent）                                   |
 
 Python Agent 另有 `/tools`、`/ontology`、`/ontology/data`、`/ontology/cq`（本体，见 §2.6）、`/audit/verify`（审计哈希链校验）、`/search`（RAG 调试）、`/admin/reingest`，由内部密钥保护。
 
@@ -504,7 +603,7 @@ Python Agent 另有 `/tools`、`/ontology`、`/ontology/data`、`/ontology/cq`�
 ```bash
 # Python：单元（无需DB）+ 集成（需 PostgreSQL+pgvector）
 cd agent
-TEST_DATABASE_URL=postgresql://tcm@127.0.0.1:5432/tcmrx python -m pytest tests -q
+TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/tcmrx python -m pytest tests -q
 python -m eval.run_eval              # 离线评测基线
 # Node 后台（真实 PG + 桩 Agent）
 cd backend && TEST_DATABASE_URL=... npm test

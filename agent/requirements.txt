@@ -7,7 +7,9 @@ numpy>=1.26
 openai>=1.30
 httpx>=0.27
 python-dotenv>=1.0
+rdflib>=7.0                 # 本体解析（/ontology 端点）
 
 # --- tests only ---
 pytest>=8.0
 pgserver>=0.1.4   # 测试/本地体验时自带 PostgreSQL + pgvector（可选）
+pyshacl>=0.25     # scripts/check_ontology.py 的 SHACL 校验

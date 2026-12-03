@@ -54,12 +54,14 @@ tcmd:tiaowen-14 a tcm:Clause ;
     tcm:clauseNumber 14 ;
     tcm:originalText "太阳病，项背强几几，反汗出恶风者，桂枝加葛根汤主之。"@zh ;
     # 林亿按语与原文并存、分字段标来源（Conflict-Matrix #3：不裁决衍文，两版并列）
-    tcm:annotationText "臣亿等谨按仲景本论，太阳中风自汗用桂枝，伤寒无汗用麻黄，今证云汗出恶风，而方中有麻黄，恐非本意也。第三卷有葛根汤证云，无汗恶风，正与此方同，是合用麻黄也。此云桂枝加葛根汤，恐是桂枝中但加葛根耳。"@zh .
+    tcm:annotationText "臣亿等谨按仲景本论，太阳中风自汗用桂枝，伤寒无汗用麻黄，今证云汗出恶风，而方中有麻黄，恐非本意也。第三卷有葛根汤证云，无汗恶风，正与此方同，是合用麻黄也。此云桂枝加葛根汤，恐是桂枝中但加葛根耳。"@zh ;
+    tcm:mentionsFeature tcmd:xiang-bei-qiang-ji-ji, tcmd:han-chu, tcmd:e-feng-han .
 
 tcmd:tiaowen-20 a tcm:Clause ;
     rdfs:label "条文20"@zh ;
     tcm:clauseNumber 20 ;
-    tcm:originalText "太阳病，发汗，遂漏不止，其人恶风，小便难，四肢微急，难以屈伸者，桂枝加附子汤主之。"@zh .
+    tcm:originalText "太阳病，发汗，遂漏不止，其人恶风，小便难，四肢微急，难以屈伸者，桂枝加附子汤主之。"@zh ;
+    tcm:mentionsFeature tcmd:e-feng-han .
 
 tcmd:tiaowen-21 a tcm:Clause ;
     rdfs:label "条文21"@zh ;
@@ -69,22 +71,26 @@ tcmd:tiaowen-21 a tcm:Clause ;
 tcmd:tiaowen-31 a tcm:Clause ;
     rdfs:label "条文31"@zh ;
     tcm:clauseNumber 31 ;
-    tcm:originalText "太阳病，项背强几几、无汗、恶风，葛根汤主之。"@zh .
+    tcm:originalText "太阳病，项背强几几、无汗、恶风，葛根汤主之。"@zh ;
+    tcm:mentionsFeature tcmd:xiang-bei-qiang-ji-ji, tcmd:wu-han, tcmd:e-feng-han .
 
 tcmd:tiaowen-35 a tcm:Clause ;
     rdfs:label "条文35"@zh ;
     tcm:clauseNumber 35 ;
-    tcm:originalText "太阳病，头痛、发热、身疼、腰痛、骨节疼痛、恶风、无汗而喘者，麻黄汤主之。"@zh .
+    tcm:originalText "太阳病，头痛、发热、身疼、腰痛、骨节疼痛、恶风、无汗而喘者，麻黄汤主之。"@zh ;
+    tcm:mentionsFeature tcmd:tou-tong, tcmd:fa-re, tcmd:shen-teng, tcmd:yao-tong, tcmd:gu-jie-tong, tcmd:e-feng-han, tcmd:wu-han, tcmd:chuan .
 
 tcmd:tiaowen-63 a tcm:Clause ;
     rdfs:label "条文63"@zh ;
     tcm:clauseNumber 63 ;
-    tcm:originalText "发汗后，不可更行桂枝汤。汗出而喘，无大热者，可与麻黄杏仁甘草石膏汤。"@zh .
+    tcm:originalText "发汗后，不可更行桂枝汤。汗出而喘，无大热者，可与麻黄杏仁甘草石膏汤。"@zh ;
+    tcm:mentionsFeature tcmd:han-chu-er-chuan-wu-da-re .
 
 tcmd:tiaowen-162 a tcm:Clause ;
     rdfs:label "条文162"@zh ;
     tcm:clauseNumber 162 ;
-    tcm:originalText "下后，不可更行桂枝汤；若汗出而喘，无大热者，可与麻黄杏子甘草石膏汤。"@zh .
+    tcm:originalText "下后，不可更行桂枝汤；若汗出而喘，无大热者，可与麻黄杏子甘草石膏汤。"@zh ;
+    tcm:mentionsFeature tcmd:han-chu-er-chuan-wu-da-re .
 
 # CQ-08 要求的主治条文（条号已对照整理表核对，本期不载原文）
 tcmd:tiaowen-42  a tcm:Clause ; rdfs:label "条文42"@zh  ; tcm:clauseNumber 42 .

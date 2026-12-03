@@ -127,7 +127,13 @@ export default function OntologyBrowser({ onClose, onAsk }) {
                         <div className="warn"><h5>禁忌</h5><p className="small">出现「{current.contra.join("；")}」时不可更用此方（条文 63 / 162）。</p></div>
                       )}
                       {current.ingredients.length > 0 && current.ingredients[0].clause && (
-                        <p className="small muted">组成与剂量抄自第 {current.ingredients[0].clause} 条原文；条文 14 的药物表与林亿按语不一致，两版并列、不裁决（见"条文"页）。</p>
+                        <p className="small muted">组成与剂量抄自第 {current.ingredients[0].clause} 条原文，未做现代克数换算。</p>
+                      )}
+                      {current.name === "桂枝加葛根汤" && (
+                        <p className="small muted">本条药物表含麻黄，与林亿按语（认为不当有麻黄）不一致：两版并列、不裁决，见"条文"页。</p>
+                      )}
+                      {current.ingredients.length === 0 && current.modifies && (
+                        <p className="small muted">本期示例数据未展开其组成行，用「加减」关系表达（由{current.modifies}{current.removes.length ? `去${current.removes.join("、")}` : ""}{current.adds.length ? `加${current.adds.join("、")}` : ""}）。</p>
                       )}
                       {current.name === "桂枝汤" && onAsk && (
                         <div className="actions"><button className="primary" onClick={() => { onAsk("桂枝汤和麻黄汤有什么区别？"); onClose(); }}>在对话中问这两方的区别</button></div>

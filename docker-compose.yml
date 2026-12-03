@@ -16,16 +16,12 @@ services:
     build:
       context: .
       dockerfile: agent/Dockerfile
-    env_file: [./config.env]        # 其余变量（DEEPSEEK_*、INTERNAL_KEY、JWT_SECRET 等）来自 config.env
+    env_file: [./config.env]        # 全部配置来自 config.env（SMTP/LLM/密钥/嵌入/联网等）
     environment:
+      # 只覆盖“容器内必须变化”的三项；其余一律以 config.env 为准，
+      # 否则 ${VAR:-默认值} 会把 config.env 里的真实密钥/LLM key 覆盖成占位值。
       DATABASE_URL: postgresql://tcm:${POSTGRES_PASSWORD:-tcm}@db:5432/tcmrx
-      INTERNAL_KEY: ${INTERNAL_KEY:-change-me}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
-      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
-      DEEPSEEK_SEARCH_MODE: ${DEEPSEEK_SEARCH_MODE:-fallback}
-      PLANNER_MODE: ${PLANNER_MODE:-rule}
-      USER_HASH_SALT: ${USER_HASH_SALT:-change-me-too}
+      PG_AUTO_CREATE: "false"       # 库由 db 服务自带（POSTGRES_DB=tcmrx），无需应用建库
     depends_on:
       db: { condition: service_healthy }
     ports: ["8000:8000"]
@@ -38,10 +34,8 @@ services:
     environment:
       DATABASE_URL: postgresql://tcm:${POSTGRES_PASSWORD:-tcm}@db:5432/tcmrx
       AGENT_URL: http://agent:8000
-      INTERNAL_KEY: ${INTERNAL_KEY:-change-me}
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
-      STATIC_DIR: /app/public
+      STATIC_DIR: /app/public       # 前端构建产物（后端同源托管，无需 5173）
+      PG_AUTO_CREATE: "false"
     depends_on: [agent]
     ports: ["3001:3001"]
 

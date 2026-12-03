@@ -54,7 +54,7 @@ SELECT ?motherLabel ?herbLabel ?cno WHERE {
 PREFIX tcm:  <https://tcmrx.example.org/ontology#>
 PREFIX tcmd: <https://tcmrx.example.org/data#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT ?fangLabel (GROUP_CONCAT(?featLabel; separator="、") AS ?tesheng) (MIN(?tiao) AS ?tiao) WHERE {
+SELECT ?fangLabel (GROUP_CONCAT(DISTINCT ?featLabel; separator="、") AS ?tesheng) (MIN(?tiao) AS ?tiao) WHERE {
   VALUES ?f { tcmd:guizhi-jia-gegen-tang tcmd:gegen-tang }
   ?f a tcm:Formula ; rdfs:label ?fangLabel ;
      tcm:treats ?feat ; tcm:citedIn ?c .
@@ -73,7 +73,7 @@ ORDER BY ?fangLabel
 PREFIX tcm:  <https://tcmrx.example.org/ontology#>
 PREFIX tcmd: <https://tcmrx.example.org/data#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT ?fangLabel (GROUP_CONCAT(?featLabel; separator="、") AS ?tesheng) (MIN(?tiao) AS ?tiao) WHERE {
+SELECT ?fangLabel (GROUP_CONCAT(DISTINCT ?featLabel; separator="、") AS ?tesheng) (MIN(?tiao) AS ?tiao) WHERE {
   VALUES ?f { tcmd:mahuang-tang tcmd:guizhitang }
   ?f a tcm:Formula ; rdfs:label ?fangLabel ;
      tcm:treats ?feat ; tcm:citedIn ?c .

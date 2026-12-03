@@ -3,32 +3,73 @@ import { config } from "./config.js";
 
 export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
 
+let activeUrl = config.databaseUrl;
+/** 把连接池切到修正后的地址（如回退了占位角色）。 */
+export function setDatabaseUrl(url) {
+  if (!url || url === activeUrl) return;
+  activeUrl = url;
+  pool.options.connectionString = url;   // pg 每次新建 client 时读取 options
+}
+
 const quoteIdent = (n) => `"${String(n).replace(/"/g, '""')}"`;
+
+const dbNameOf = (url) => decodeURIComponent(new URL(url).pathname.replace(/^\//, ""));
+
+/** PGUSER 提供的备用角色连接串；与 URL 中角色相同时返回 null。 */
+function altUserUrl(url) {
+  const user = process.env.PGUSER;
+  if (!user) return null;
+  const u = new URL(url);
+  if (decodeURIComponent(u.username) === user) return null;
+  u.username = user;
+  u.password = process.env.PGPASSWORD || "";
+  return u.toString();
+}
 
 /**
  * 目标数据库不存在时自动创建；已存在则跳过。返回是否新建。
  * 先直连目标库：能连上即存在；仅当报 3D000（库不存在）才连维护库建库。
  * 认证失败/网络不通等其它错误原样抛出，不会被误判为“库不存在”。
+ * 角色不存在（28000，常因 DATABASE_URL 残留模板占位角色如 tcm）时，用 PGUSER 重试一次。
  * PG_AUTO_CREATE=false 时不做任何事。
  */
 export async function ensureDatabase(url = config.databaseUrl) {
   if (!config.pgAutoCreate) return false;
-  const u = new URL(url);
-  const target = decodeURIComponent(u.pathname.replace(/^\//, ""));
-  const probe = new pg.Client({ connectionString: url, connectionTimeoutMillis: 10000 });
-  try {
-    await probe.connect();
-    return false;
-  } catch (e) {
-    if (e.code !== "3D000") throw e;
-  } finally {
-    await probe.end().catch(() => {});
-  }
 
+  const probe = async (connStr) => {
+    const c = new pg.Client({ connectionString: connStr, connectionTimeoutMillis: 10000 });
+    try {
+      await c.connect();
+      return null;
+    } catch (e) {
+      return e;
+    } finally {
+      await c.end().catch(() => {});
+    }
+  };
+
+  let effective = url;
+  let err = await probe(effective);
+  if (!err) return setDatabaseUrl(effective), false;
+
+  const roleMissing = err.code === "28000" || /role ".+" does not exist/i.test(err.message);
+  if (roleMissing) {
+    const alt = altUserUrl(effective);
+    if (alt) {
+      console.warn("[db] 连接角色不存在，改用 PGUSER 重试；请检查 DATABASE_URL 是否残留占位角色");
+      effective = alt;
+      err = await probe(effective);
+      if (!err) return setDatabaseUrl(effective), false;
+    }
+  }
+  if (err.code !== "3D000") throw err; // 认证失败/网络不通/角色错误：原样报出
+  setDatabaseUrl(effective);
+
+  const target = dbNameOf(effective);
   let admin;
   let lastErr;
   for (const maint of [...new Set([config.pgMaintenanceDb, "postgres", "template1"])]) {
-    const m = new URL(url);
+    const m = new URL(effective);
     m.pathname = "/" + maint;
     const c = new pg.Client({ connectionString: m.toString(), connectionTimeoutMillis: 10000 });
     try {
@@ -40,7 +81,10 @@ export async function ensureDatabase(url = config.databaseUrl) {
       await c.end().catch(() => {});
     }
   }
-  if (!admin) throw new Error(`数据库 ${target} 不存在，且无法连接维护库以自动创建：${lastErr?.message}`);
+  if (!admin) {
+    const user = decodeURIComponent(new URL(effective).username || "(空)");
+    throw new Error(`数据库 ${target} 不存在，且无法以角色 '${user}' 连接维护库以自动创建：${lastErr?.message}`);
+  }
   try {
     const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname=$1::text", [target]);
     if (rowCount) return false;
