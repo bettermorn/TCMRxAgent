@@ -3,6 +3,7 @@ import { api, chatStream, session } from "./api.js";
 import AssistantMessage from "./components/AssistantMessage.jsx";
 import AuthModal from "./components/AuthModal.jsx";
 import FormulaBrowser from "./components/FormulaBrowser.jsx";
+import OntologyBrowser from "./components/OntologyBrowser.jsx";
 import PatientForm, { emptyPatient, toPayload } from "./components/PatientForm.jsx";
 
 const EXAMPLES = [
@@ -25,6 +26,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [showAuth, setShowAuth] = useState(false);
   const [browser, setBrowser] = useState(null);     // null | {initial}
+  const [ontoOpen, setOntoOpen] = useState(false);  // 本体浏览
   const [health, setHealth] = useState(null);
   const [sideOpen, setSideOpen] = useState(false);
   const bottom = useRef(null);
@@ -103,6 +105,7 @@ export default function App() {
         <div className="brand"><span className="logo">🌿</span><div><b>伤寒方证助手</b><small>DeepSeek · 学习辅助</small></div></div>
         <button className="primary block" onClick={newChat}>＋ 新咨询</button>
         <button className="block" onClick={() => setBrowser({})}>📖 方剂百科</button>
+        <button className="block" onClick={() => setOntoOpen(true)}>🧩 本体浏览</button>
         <div className="convs">
           <h6>历史咨询</h6>
           {convs.length === 0 && <div className="muted small pad">还没有记录</div>}
@@ -173,6 +176,7 @@ export default function App() {
 
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} onDone={(u) => { setUser(u); setShowAuth(false); newChat(); }} />}
       {browser && <FormulaBrowser initial={browser.initial} onClose={() => setBrowser(null)} onAsk={send} />}
+      {ontoOpen && <OntologyBrowser onClose={() => setOntoOpen(false)} onAsk={send} />}
     </div>
   );
 }

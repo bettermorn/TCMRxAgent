@@ -16,6 +16,7 @@
 | 方剂追问 | 为什么用 / 比较 / 加减 / 药物作用 / 出处条文 / 禁忌；支持"它""这个方"指代 |
 | 多轮记忆 | 同一会话内症状累积；跨会话记录学习过的方剂 |
 | 方剂百科 | 浏览 112 首方：组成、条文、方族来历、变方、鉴别、知识图谱 |
+| 本体浏览 | 查看 OWL 2 本体概念层（类 / 属性 / domain·range）、示例数据（桂枝汤类方的组成·条文·加减·鉴别）、8 条 CQ 的自动验收结果；数据来自 `ontology/*.ttl`（rdflib 解析），见 §2.6 |
 | 透明度 | 前端可查看检索证据、知识图谱子图、**Agent 执行轨迹**（任务拆解→工具调用→结果） |
 | 隐私 | 游客/登录两种身份；PII 脱敏；一键删除个人数据（含长期记忆） |
 
@@ -357,6 +358,26 @@ erDiagram
 | **护栏** | `core/guardrails.py` | 输入（急症/自伤/提示注入/越权停药）、用药安全（孕妇/儿童/老人/基础病/毒性药）、输出（剥离模型生成的克数、绝对化承诺、未经证据支持的条号与方名） |
 | **专业知识库** | `knowledge/` | 见下 |
 
+### 2.6 本体层（`ontology/`，赛道 B · 桂枝汤类方最小集）
+
+除数据库知识库外，项目还有一层独立的 **OWL 2 本体**，用形式化方式回答胜任力问题（CQ），并与 `docs/docs-oa/` 的本体架构文档（业务访谈记录、术语表、冲突矩阵、CQ 清单、设计卡）一一对应。
+
+| 文件 | 内容 |
+|---|---|
+| `ontology/ontology.ttl` | 最小概念层：5 个类（`Formula` 方剂 / `Herb` 药物 / `Ingredient` 组成 / `Feature` 症状证候要点 / `Clause` 条文）、11 个对象属性、4 个数据属性，全部带中文 `rdfs:label` / `rdfs:comment` 与 domain/range，类间互斥。原文剂量（"三两/十二枚"）用中间类 `Ingredient` 承载——它只能挂在"某方里的某药"上，不能挂在药物或方剂上 |
+| `ontology/shapes.ttl` | SHACL 约束：核心类必有中文 label；组成行的药 / 方 / 来源条文三者必填；`clauseNumber` 限 1–398；**原文剂量不得出现"克/g"**（落实设计卡"不给现代克数"） |
+| `ontology/data.ttl` | 最小示例数据：7 首方、10 味药、13 条组成行、13 条条文。条文 12/14/20/21/31/35/63/162 带逐字核对的原文；条文 14 的药物表与林亿按语不一致，**两版并列、不裁决**；42/234/276/372/387 按 CQ-08 登记条号 |
+| `ontology/queries.rq` | 8 条 SPARQL，与 `OA-CQ-v0.1.md` 的 CQ-01～08 一一对应，每条标注期望行数 |
+| `scripts/check_ontology.py` | 一键验收脚本：rdflib 加载 → pyshacl 按 `shapes.ttl` 校验 → 逐条执行 CQ 并与期望行数比对 |
+
+```bash
+python scripts/check_ontology.py    # SHACL 不过 / 任一 CQ 零命中 / 行数与期望不符 → 退出码 1
+```
+
+本体内容已接入前端：侧边栏 **🧩 本体浏览**，三个页签分别展示概念层、示例数据（组成 / 主治 / 加减 / 鉴别 / 条文 / 按语）与 CQ 验收结果；数据由 Agent 端点 `GET /ontology`、`/ontology/data`、`/ontology/cq` 提供（rdflib 解析 TTL），经 Node 后台透传。命名空间为 `https://tcmrx.example.org/ontology#`（占位域名，正式部署后全局替换即可）。
+
+**有意不建模**（留档于 ontology.ttl 头部注释）：流程步骤、`Pattern` 证候类（8 条 CQ 均未覆盖）、炮制（术语表待确认项）、剂量换算。
+
 ### RAG / 知识图谱 / 记忆如何协作
 
 - **RAG**（`core/rag.py`）：pgvector 稠密检索 + 关键词稀疏检索 → RRF 融合 → 轻量重排（命中候选方加分、原文条文优先）。语料：398 条《伤寒论》原文、112 方档案与逐条方证、方族比较、方后注加减、林亿校注、鉴别要点，以及 `corpus/` 下的历代古籍（柯琴《伤寒来苏集》《伤寒论翼》、尤怡《伤寒贯珠集》、徐灵胎《伤寒论类方》、《金匮要略》、《金匮方歌括》、《汤头歌诀》、《神农本草经》）。
@@ -393,6 +414,10 @@ erDiagram
 TCMRxAgent/
 ├── 伤寒论方剂整理.md  457-伤寒论.txt   # 提供的参考文件
 ├── corpus/                              # 额外古籍语料（RAG）
+├── docs/docs-oa/                        # 本体架构文档：业务访谈记录、术语表、冲突矩阵、CQ 清单、设计卡
+├── ontology/                            # OWL 2 本体（Turtle）：概念层 + SHACL + 示例数据 + CQ 查询
+│   ├── ontology.ttl  shapes.ttl  data.ttl  queries.rq
+├── scripts/check_ontology.py            # 本体验收脚本（pyshacl + 逐条 CQ，见 §2.6）
 ├── agent/                               # Python：Agent + FastAPI
 │   ├── tcmagent/
 │   │   ├── config.py db.py embedding.py models.py api.py cli.py
@@ -468,10 +493,11 @@ cd frontend && npm install && npm run dev                        # :5173，/api 
 | `GET/PATCH/DELETE /api/conversations[/:id]` | 会话列表/详情/重命名/删除（严格按用户隔离） |
 | `POST /api/messages/:id/feedback` | 👍/👎 反馈 |
 | `GET /api/formulas[/:name]` `GET /api/graph/:name` | 方剂百科 / 知识图谱子图 |
+| `GET /api/ontology` `/api/ontology/data` `/api/ontology/cq` | 本体概念层 / 示例数据 / CQ 验收结果（透传 Agent，无需登录） |
 | `GET /api/me/learning` `DELETE /api/me/data` | 学习画像 / 删除我的全部数据 |
 | `GET /api/health` | 健康检查（后台+库+Agent） |
 
-Python Agent 另有 `/tools`、`/audit/verify`（审计哈希链校验）、`/search`（RAG 调试）、`/admin/reingest`，由内部密钥保护。
+Python Agent 另有 `/tools`、`/ontology`、`/ontology/data`、`/ontology/cq`（本体，见 §2.6）、`/audit/verify`（审计哈希链校验）、`/search`（RAG 调试）、`/admin/reingest`，由内部密钥保护。
 
 ## 7. 测试与验证
 
@@ -484,12 +510,15 @@ python -m eval.run_eval              # 离线评测基线
 cd backend && TEST_DATABASE_URL=... npm test
 # 前端
 cd frontend && npm test && npm run build
+# 本体（SHACL + CQ 回归，无需数据库）
+python scripts/check_ontology.py
 ```
 
 本项目开发过程中的实测结果：
 
 - Python：**129 项**通过（知识解析、抽取、辨证、护栏、规划、RAG/KG、多轮对话、记忆隔离、审计链篡改检测、API、自动建库、DeepSeek 搜索/抓取/LLM 回退）。未设置 `TEST_DATABASE_URL` 且未装 `pgserver` 时，集成测试自动跳过。**测试会强制关闭 LLM 与联网**（即使 `config.env` 里有真实密钥），所以结果确定、不花钱，联网相关用例全部用 mock。
-- Node 后台：**18 项**通过（含自动建库）。前端逻辑：3 项通过（JSX 相关 3 项在纯 node 下跳过，由 `npm run build` 保证可编译）。
+- Node 后台：**19 项**通过（含自动建库、本体透传）。前端逻辑：3 项通过（JSX 相关 3 项在纯 node 下跳过，由 `npm run build` 保证可编译）。
+- 本体：`scripts/check_ontology.py` 通过——SHACL 校验无违规，8 条 CQ 命中行数与期望一致（CQ-01 组成 5 行、CQ-08 主治条文 6 行等）；另做了负向测试（把剂量改成"9克"确认 SHACL 确实拦截）。
 - 浏览器端到端（系统 Chrome + Playwright，脚本为临时文件、未纳入仓库）：提问→方剂卡片→证据/图谱/轨迹切换→追问→反馈→急症拦截→方剂百科（112 条）→窄屏，0 个页面错误。
 - 真实 DeepSeek 联调（手工）：Search/Fetch 接口返回正常，LLM 润色通过护栏；联调中发现并修了两个问题：①推理模型把 `max_tokens` 花在思考上导致正文为空→润色一直回退；②方名校验把"桂枝一散"等普通短语误判为编造方名。
 - 未在 Docker 中实际构建运行（开发环境无 Docker），`docker-compose.yml` 和两个 Dockerfile **未经验证**。

@@ -13,6 +13,9 @@
   GET  /memory/{user_id}        学习画像（学过的方剂）
   DELETE /memory/{user_id}      遗忘我（删除长期记忆）
   GET  /tools                   工具清单
+  GET  /ontology                本体概念层（类 / 对象属性 / 数据属性）
+  GET  /ontology/data           本体示例数据（方剂·组成·主治·条文）
+  GET  /ontology/cq             CQ 回归查询结果（queries.rq）
   GET  /audit/verify|recent     审计哈希链校验 / 最近记录
 """
 from __future__ import annotations
@@ -197,6 +200,27 @@ def forget(user_id: str) -> dict[str, Any]:
 @app.get("/tools", dependencies=[Depends(auth)])
 def tools() -> dict[str, Any]:
     return {"tools": get_agent().tools.describe(), "calls": get_agent().tools.calls}
+
+
+@app.get("/ontology", dependencies=[Depends(auth)])
+def ontology() -> dict[str, Any]:
+    """本体概念层（ontology/ontology.ttl）。"""
+    from .core import ontology as ont
+    return ont.summary()
+
+
+@app.get("/ontology/data", dependencies=[Depends(auth)])
+def ontology_data() -> dict[str, Any]:
+    """本体示例数据（ontology/data.ttl）：方剂 / 药物 / 症状 / 条文。"""
+    from .core import ontology as ont
+    return ont.data()
+
+
+@app.get("/ontology/cq", dependencies=[Depends(auth)])
+def ontology_cq() -> dict[str, Any]:
+    """逐条执行 CQ 回归查询（ontology/queries.rq），返回命中行数与明细。"""
+    from .core import ontology as ont
+    return ont.cq_results()
 
 
 @app.get("/audit/verify", dependencies=[Depends(auth)])

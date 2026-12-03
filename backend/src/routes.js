@@ -236,6 +236,29 @@ apiRouter.get("/graph/:name", async (req, res, next) => {
   }
 });
 
+// ---------------------------------------------------------------- 本体浏览（透传到 Agent，rdflib 解析 ontology/*.ttl）
+apiRouter.get("/ontology", async (_req, res, next) => {
+  try {
+    res.json(await agent.ontology());
+  } catch (e) {
+    next(e);
+  }
+});
+apiRouter.get("/ontology/data", async (_req, res, next) => {
+  try {
+    res.json(await agent.ontologyData());
+  } catch (e) {
+    next(e);
+  }
+});
+apiRouter.get("/ontology/cq", async (_req, res, next) => {
+  try {
+    res.json(await agent.ontologyCq());
+  } catch (e) {
+    next(e);
+  }
+});
+
 // ---------------------------------------------------------------- 学习画像 / 隐私
 apiRouter.get("/me/learning", requireUser, async (req, res, next) => {
   try {

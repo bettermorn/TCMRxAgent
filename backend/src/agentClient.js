@@ -48,6 +48,9 @@ export const agent = {
   memory: (userId) => request("/memory/" + encodeURIComponent(userId)),
   forget: (userId) => request("/memory/" + encodeURIComponent(userId), { method: "DELETE" }),
   tools: () => request("/tools"),
+  ontology: () => request("/ontology"),
+  ontologyData: () => request("/ontology/data"),
+  ontologyCq: () => request("/ontology/cq"),
   auditVerify: () => request("/audit/verify"),
 
   /** 流式：把 Agent 的 SSE 逐事件回调给调用方（trace / delta / final / error）。 */

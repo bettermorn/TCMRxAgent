@@ -38,6 +38,9 @@ const stub = http.createServer((req, res) => {
     if (req.url.startsWith("/session/")) return res.end(JSON.stringify({ ok: true }));
     if (req.url.startsWith("/memory/")) return res.end(JSON.stringify({ ok: true, studied: [] }));
     if (req.url.startsWith("/formulas")) return res.end(JSON.stringify({ count: 1, items: [{ name: "桂枝汤" }] }));
+    if (req.url === "/ontology") return res.end(JSON.stringify({ version: "v0.1", counts: { classes: 5 }, classes: [] }));
+    if (req.url === "/ontology/data") return res.end(JSON.stringify({ formulas: [] }));
+    if (req.url === "/ontology/cq") return res.end(JSON.stringify({ all_ok: true, items: [] }));
     res.statusCode = 404;
     res.end("{}");
   });
@@ -236,6 +239,17 @@ describe("其他", () => {
     const r = await j("/api/formulas?q=桂枝");
     assert.equal(r.status, 200);
     assert.equal((await r.json()).items[0].name, "桂枝汤");
+  });
+
+  it("本体浏览透传（无需登录）", async () => {
+    const r = await j("/api/ontology");
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).version, "v0.1");
+    const d = await j("/api/ontology/data");
+    assert.equal(d.status, 200);
+    assert.ok("formulas" in (await d.json()));
+    const cq = await (await j("/api/ontology/cq")).json();
+    assert.equal(cq.all_ok, true);
   });
 
   it("健康检查", async () => {

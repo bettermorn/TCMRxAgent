@@ -144,6 +144,18 @@ h1, h2, h3, h4, h5, h6 { margin: 0; line-height: 1.35; }
 .flist li:hover { background: #fbf6ec; } .flist li.on { background: #f0e2d8; }
 .detail h2 small { color: var(--muted); font-size: 13px; font-weight: 400; } .detail h5 { margin: 10px 0 2px; color: var(--accent-d); }
 
+/* ---- 本体浏览 ---- */
+.ont-scroll { overflow: auto; flex: 1; min-height: 0; padding-right: 6px; }
+.ont-sec h5 { margin: 10px 0 4px; color: var(--accent-d); }
+.ont-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 6px 8px; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+.ont-item code { background: #f6f2ea; border-radius: 4px; padding: 1px 7px; font-size: 12px; }
+.ont-item small { color: var(--muted); flex-basis: 100%; }
+.ont-mod { margin-top: 10px; font-weight: 400; }
+.ont-clause { padding: 8px 10px; border-left: 3px solid #d8cdb8; margin: 10px 0; background: #fbf8f2; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+.ont-ann { margin-top: 4px; }
+.ont-cq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 7px 8px; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+.ont-cq .rows { flex-basis: 100%; color: var(--muted); font-size: 12.5px; padding-left: 8px; }
+
 /* ---- 响应式 */
 @media (max-width: 800px) {
   .side { position: fixed; z-index: 40; inset: 0 auto 0 0; transform: translateX(-100%); transition: .2s; box-shadow: var(--shadow); }
