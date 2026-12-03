@@ -1,0 +1,101 @@
+# SHACL 约束（配合 ontology/ontology.ttl 与 data.ttl）
+# 目标：结构错误早发现；剂量边界（原文单位、禁现代克数）由机器把关。
+
+@prefix tcm:   <https://tcmrx.example.org/ontology#> .
+@prefix tcmsh: <https://tcmrx.example.org/shapes#> .
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+### ------------------------------------------------------------ 通用：中文标签
+
+tcmsh:LabeledThing a sh:NodeShape ;
+    sh:targetClass tcm:Formula, tcm:Herb, tcm:Ingredient, tcm:Feature, tcm:Clause ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:name "中文名称"@zh ;
+        sh:message "每个实体至少需要一个 rdfs:label（中文）"@zh
+    ] .
+
+### ------------------------------------------------------------ 方剂
+
+tcmsh:FormulaShape a sh:NodeShape ;
+    sh:targetClass tcm:Formula ;
+    sh:property [
+        sh:path tcm:treats ; sh:class tcm:Feature ;
+        sh:name "主治"@zh ; sh:message "treats 的取值必须是 Feature"@zh
+    ] , [
+        sh:path tcm:mentionsFeature ; sh:maxCount 0 ;
+        sh:name "条文主症"@zh ; sh:message "mentionsFeature 是条文（Clause）的属性，方剂上不得使用（domain 约束）"@zh
+    ] , [
+        sh:path tcm:citedIn ; sh:class tcm:Clause ;
+        sh:name "主治条文"@zh ; sh:message "citedIn 的取值必须是 Clause，且只登记\"主之/宜\"条文"@zh
+    ] , [
+        sh:path tcm:modifies ; sh:class tcm:Formula ;
+        sh:name "加减母方"@zh ; sh:message "modifies 的取值必须是 Formula"@zh
+    ] , [
+        sh:path tcm:addsHerb ; sh:class tcm:Herb ;
+        sh:name "加入的药"@zh ; sh:message "addsHerb 的取值必须是 Herb"@zh
+    ] , [
+        sh:path tcm:removesHerb ; sh:class tcm:Herb ;
+        sh:name "去掉的药"@zh ; sh:message "removesHerb 的取值必须是 Herb"@zh
+    ] , [
+        sh:path tcm:contrastsWith ; sh:class tcm:Formula ;
+        sh:name "鉴别方"@zh ; sh:message "contrastsWith 的取值必须是 Formula"@zh
+    ] , [
+        sh:path tcm:contraIndicatedFor ; sh:class tcm:Feature ;
+        sh:name "禁忌情形"@zh ; sh:message "contraIndicatedFor 的取值必须是 Feature"@zh
+    ] .
+
+### ------------------------------------------------------------ 组成
+
+tcmsh:IngredientShape a sh:NodeShape ;
+    sh:targetClass tcm:Ingredient ;
+    sh:property [
+        sh:path tcm:ingredientOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class tcm:Formula ;
+        sh:name "属于方剂"@zh ; sh:message "每条组成必须且只能属于一个方剂"@zh
+    ] , [
+        sh:path tcm:ingredientHerb ; sh:minCount 1 ; sh:maxCount 1 ; sh:class tcm:Herb ;
+        sh:name "组成药物"@zh ; sh:message "每条组成必须且只对应一味药"@zh
+    ] , [
+        sh:path tcm:sourceClause ; sh:minCount 1 ; sh:maxCount 1 ; sh:class tcm:Clause ;
+        sh:name "来源条文"@zh ; sh:message "每条组成必须标来源条文（CQ-01 溯源要求）"@zh
+    ] , [
+        sh:path tcm:originalDose ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:pattern ".*[两枚升斗个盏合铢斤].*" ;
+        sh:name "原文剂量"@zh ; sh:message "剂量必须含原文单位（两/枚/升/斗/个/盏/合/铢/斤）"@zh
+    ] , [
+        sh:path tcm:originalDose ;
+        sh:not [ sh:pattern "克|[gG]" ] ;
+        sh:name "禁现代单位"@zh ; sh:message "原文剂量不得出现现代单位（克/g）——设计卡风险边界"@zh
+    ] .
+
+### ------------------------------------------------------------ 条文
+
+tcmsh:ClauseShape a sh:NodeShape ;
+    sh:targetClass tcm:Clause ;
+    sh:property [
+        sh:path tcm:clauseNumber ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minInclusive 1 ; sh:maxInclusive 398 ; sh:datatype xsd:integer ;
+        sh:name "条文号"@zh ; sh:message "条文号必须是 1–398 的整数（宋本编号）"@zh
+    ] , [
+        sh:path tcm:mentionsFeature ; sh:class tcm:Feature ;
+        sh:name "条文主症"@zh ; sh:message "mentionsFeature 的取值必须是 Feature"@zh
+    ] .
+
+### ------------------------------------------------------------ 症状证候要点 / 药物
+
+tcmsh:FeatureShape a sh:NodeShape ;
+    sh:targetClass tcm:Feature ;
+    sh:property [
+        sh:path tcm:originalDose ; sh:maxCount 0 ;
+        sh:name "无剂量"@zh ; sh:message "Feature 不是组成，不得携带剂量属性"@zh
+    ] .
+
+tcmsh:HerbShape a sh:NodeShape ;
+    sh:targetClass tcm:Herb ;
+    sh:property [
+        sh:path tcm:originalDose ; sh:maxCount 0 ;
+        sh:name "无剂量"@zh ; sh:message "剂量挂在 Ingredient 上，不挂在药物上（否则无法表达\"同一药在不同方剂量不同\"）"@zh
+    ] .

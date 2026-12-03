@@ -1,0 +1,200 @@
+# 示例数据（赛道 B · 桂枝汤类方最小集）
+# 内容全部取自 伤寒论方剂整理.md（条文 12/14/20/21/31/35/63/162 已逐条核对）与
+# docs/docs-oa/OA-Conflict-Matrix.md。条文 42/234/276/372/387 为 CQ-08 要求的主治条文
+# （"桂枝汤主之/宜桂枝汤"，已核对条号；本期不载其原文）。
+# 桂枝加葛根汤组成按"原文版"收录（含麻黄三两），林亿按语存疑两版并列见条文 14 的
+# annotationText —— OA-Conflict-Matrix #3。
+
+@prefix tcm:   <https://tcmrx.example.org/ontology#> .
+@prefix tcmd:  <https://tcmrx.example.org/data#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+### ------------------------------------------------------------ 药物
+
+tcmd:gui-zhi      a tcm:Herb ; rdfs:label "桂枝"@zh .
+tcmd:shao-yao     a tcm:Herb ; rdfs:label "芍药"@zh .
+tcmd:gan-cao      a tcm:Herb ; rdfs:label "甘草"@zh .
+tcmd:sheng-jiang  a tcm:Herb ; rdfs:label "生姜"@zh .
+tcmd:da-zao       a tcm:Herb ; rdfs:label "大枣"@zh .
+tcmd:fu-zi        a tcm:Herb ; rdfs:label "附子"@zh .
+tcmd:ma-huang     a tcm:Herb ; rdfs:label "麻黄"@zh .
+tcmd:xing-ren     a tcm:Herb ; rdfs:label "杏仁"@zh .   # 标准名取条文 63 写法；条文 162 作"杏子"，同方异名（Conflict-Matrix #2）
+tcmd:shi-gao      a tcm:Herb ; rdfs:label "石膏"@zh .
+tcmd:ge-gen       a tcm:Herb ; rdfs:label "葛根"@zh .
+
+### ------------------------------------------------------------ 症状证候要点
+# 词形按 CQ 验收标准：原文"啬啬恶寒，淅淅恶风"合并为"恶风寒"（Glossary 待确认项 3）
+
+tcmd:fa-re        a tcm:Feature ; rdfs:label "发热"@zh .
+tcmd:han-chu      a tcm:Feature ; rdfs:label "汗出"@zh .
+tcmd:e-feng-han   a tcm:Feature ; rdfs:label "恶风寒"@zh .
+tcmd:bi-ming      a tcm:Feature ; rdfs:label "鼻鸣"@zh .
+tcmd:gan-ou       a tcm:Feature ; rdfs:label "干呕"@zh .
+tcmd:wu-han       a tcm:Feature ; rdfs:label "无汗"@zh .
+tcmd:chuan        a tcm:Feature ; rdfs:label "喘"@zh .
+tcmd:tou-tong     a tcm:Feature ; rdfs:label "头痛"@zh .
+tcmd:shen-teng    a tcm:Feature ; rdfs:label "身疼"@zh .
+tcmd:yao-tong     a tcm:Feature ; rdfs:label "腰痛"@zh .
+tcmd:gu-jie-tong  a tcm:Feature ; rdfs:label "骨节疼痛"@zh .
+tcmd:xiang-bei-qiang-ji-ji a tcm:Feature ; rdfs:label "项背强几几"@zh .
+# 禁忌情形（条文 63/162）：不可更行桂枝汤的条件
+tcmd:han-chu-er-chuan-wu-da-re a tcm:Feature ; rdfs:label "汗出而喘，无大热（发汗后或下后）"@zh .
+
+### ------------------------------------------------------------ 条文
+
+tcmd:tiaowen-12 a tcm:Clause ;
+    rdfs:label "条文12"@zh ;
+    tcm:clauseNumber 12 ;
+    tcm:originalText "太阳中风，阳浮而阴弱，阳浮者，热自发；阴弱者，汗自出。啬啬恶寒，淅淅恶风，翕翕发热，鼻鸣干呕者，桂枝汤主之。"@zh ;
+    tcm:mentionsFeature tcmd:fa-re, tcmd:han-chu, tcmd:e-feng-han, tcmd:bi-ming, tcmd:gan-ou .
+
+tcmd:tiaowen-14 a tcm:Clause ;
+    rdfs:label "条文14"@zh ;
+    tcm:clauseNumber 14 ;
+    tcm:originalText "太阳病，项背强几几，反汗出恶风者，桂枝加葛根汤主之。"@zh ;
+    # 林亿按语与原文并存、分字段标来源（Conflict-Matrix #3：不裁决衍文，两版并列）
+    tcm:annotationText "臣亿等谨按仲景本论，太阳中风自汗用桂枝，伤寒无汗用麻黄，今证云汗出恶风，而方中有麻黄，恐非本意也。第三卷有葛根汤证云，无汗恶风，正与此方同，是合用麻黄也。此云桂枝加葛根汤，恐是桂枝中但加葛根耳。"@zh .
+
+tcmd:tiaowen-20 a tcm:Clause ;
+    rdfs:label "条文20"@zh ;
+    tcm:clauseNumber 20 ;
+    tcm:originalText "太阳病，发汗，遂漏不止，其人恶风，小便难，四肢微急，难以屈伸者，桂枝加附子汤主之。"@zh .
+
+tcmd:tiaowen-21 a tcm:Clause ;
+    rdfs:label "条文21"@zh ;
+    tcm:clauseNumber 21 ;
+    tcm:originalText "太阳病，下之后，脉促、胸满者，桂枝去芍药汤主之。"@zh .
+
+tcmd:tiaowen-31 a tcm:Clause ;
+    rdfs:label "条文31"@zh ;
+    tcm:clauseNumber 31 ;
+    tcm:originalText "太阳病，项背强几几、无汗、恶风，葛根汤主之。"@zh .
+
+tcmd:tiaowen-35 a tcm:Clause ;
+    rdfs:label "条文35"@zh ;
+    tcm:clauseNumber 35 ;
+    tcm:originalText "太阳病，头痛、发热、身疼、腰痛、骨节疼痛、恶风、无汗而喘者，麻黄汤主之。"@zh .
+
+tcmd:tiaowen-63 a tcm:Clause ;
+    rdfs:label "条文63"@zh ;
+    tcm:clauseNumber 63 ;
+    tcm:originalText "发汗后，不可更行桂枝汤。汗出而喘，无大热者，可与麻黄杏仁甘草石膏汤。"@zh .
+
+tcmd:tiaowen-162 a tcm:Clause ;
+    rdfs:label "条文162"@zh ;
+    tcm:clauseNumber 162 ;
+    tcm:originalText "下后，不可更行桂枝汤；若汗出而喘，无大热者，可与麻黄杏子甘草石膏汤。"@zh .
+
+# CQ-08 要求的主治条文（条号已对照整理表核对，本期不载原文）
+tcmd:tiaowen-42  a tcm:Clause ; rdfs:label "条文42"@zh  ; tcm:clauseNumber 42 .
+tcmd:tiaowen-234 a tcm:Clause ; rdfs:label "条文234"@zh ; tcm:clauseNumber 234 .
+tcmd:tiaowen-276 a tcm:Clause ; rdfs:label "条文276"@zh ; tcm:clauseNumber 276 .
+tcmd:tiaowen-372 a tcm:Clause ; rdfs:label "条文372"@zh ; tcm:clauseNumber 372 .
+tcmd:tiaowen-387 a tcm:Clause ; rdfs:label "条文387"@zh ; tcm:clauseNumber 387 .
+
+### ------------------------------------------------------------ 方剂
+
+tcmd:guizhitang a tcm:Formula ;
+    rdfs:label "桂枝汤"@zh ;
+    tcm:citedIn tcmd:tiaowen-12, tcmd:tiaowen-42, tcmd:tiaowen-234,
+                tcmd:tiaowen-276, tcmd:tiaowen-372, tcmd:tiaowen-387 ;  # 一方六条主治（Conflict-Matrix #5）
+    tcm:treats tcmd:fa-re, tcmd:han-chu, tcmd:e-feng-han, tcmd:bi-ming, tcmd:gan-ou ;
+    tcm:contrastsWith tcmd:mahuang-tang ;
+    tcm:contraIndicatedFor tcmd:han-chu-er-chuan-wu-da-re .
+
+tcmd:guizhi-jia-gegen-tang a tcm:Formula ;
+    rdfs:label "桂枝加葛根汤"@zh ;
+    tcm:citedIn tcmd:tiaowen-14 ;
+    tcm:treats tcmd:han-chu, tcmd:e-feng-han, tcmd:xiang-bei-qiang-ji-ji ;
+    tcm:contrastsWith tcmd:gegen-tang ;          # 近名易混，按汗鉴别（Conflict-Matrix #4）
+    tcm:modifies tcmd:guizhitang ;
+    tcm:addsHerb tcmd:ge-gen .
+
+tcmd:gegen-tang a tcm:Formula ;
+    rdfs:label "葛根汤"@zh ;
+    tcm:citedIn tcmd:tiaowen-31 ;
+    tcm:treats tcmd:wu-han, tcmd:e-feng-han, tcmd:xiang-bei-qiang-ji-ji .
+
+tcmd:guizhi-jia-fuzi-tang a tcm:Formula ;
+    rdfs:label "桂枝加附子汤"@zh ;
+    tcm:citedIn tcmd:tiaowen-20 ;
+    tcm:modifies tcmd:guizhitang ;
+    tcm:addsHerb tcmd:fu-zi .
+
+tcmd:guizhi-qu-shaoyao-tang a tcm:Formula ;
+    rdfs:label "桂枝去芍药汤"@zh ;
+    tcm:citedIn tcmd:tiaowen-21 ;
+    tcm:modifies tcmd:guizhitang ;
+    tcm:removesHerb tcmd:shao-yao .
+
+tcmd:mahuang-tang a tcm:Formula ;
+    rdfs:label "麻黄汤"@zh ;
+    tcm:citedIn tcmd:tiaowen-35 ;
+    tcm:treats tcmd:tou-tong, tcmd:fa-re, tcmd:shen-teng, tcmd:yao-tong,
+               tcmd:gu-jie-tong, tcmd:e-feng-han, tcmd:wu-han, tcmd:chuan .
+
+tcmd:mahuang-xingren-ganshi-tang a tcm:Formula ;
+    rdfs:label "麻黄杏仁甘草石膏汤"@zh ;          # 标准名随条文 63；162 异名"麻黄杏子甘草石膏汤"
+    tcm:citedIn tcmd:tiaowen-63, tcmd:tiaowen-162 ;
+    tcm:treats tcmd:han-chu-er-chuan-wu-da-re .
+
+### ------------------------------------------------------------ 组成（剂量挂中间类）
+
+# 桂枝汤五味（条文 12；CQ-01 验收：桂枝三两、芍药三两、甘草二两、生姜三两、大枣十二枚）
+tcmd:i-gzt-1 a tcm:Ingredient ;
+    rdfs:label "桂枝汤组成·桂枝（三两）"@zh ;
+    tcm:ingredientOf tcmd:guizhitang ; tcm:ingredientHerb tcmd:gui-zhi ;
+    tcm:originalDose "三两"@zh ; tcm:sourceClause tcmd:tiaowen-12 .
+tcmd:i-gzt-2 a tcm:Ingredient ;
+    rdfs:label "桂枝汤组成·芍药（三两）"@zh ;
+    tcm:ingredientOf tcmd:guizhitang ; tcm:ingredientHerb tcmd:shao-yao ;
+    tcm:originalDose "三两"@zh ; tcm:sourceClause tcmd:tiaowen-12 .
+tcmd:i-gzt-3 a tcm:Ingredient ;
+    rdfs:label "桂枝汤组成·甘草（二两）"@zh ;
+    tcm:ingredientOf tcmd:guizhitang ; tcm:ingredientHerb tcmd:gan-cao ;
+    tcm:originalDose "二两"@zh ; tcm:sourceClause tcmd:tiaowen-12 .   # 原文"甘草（炙，二两）"，炮制暂不建模
+tcmd:i-gzt-4 a tcm:Ingredient ;
+    rdfs:label "桂枝汤组成·生姜（三两）"@zh ;
+    tcm:ingredientOf tcmd:guizhitang ; tcm:ingredientHerb tcmd:sheng-jiang ;
+    tcm:originalDose "三两"@zh ; tcm:sourceClause tcmd:tiaowen-12 .
+tcmd:i-gzt-5 a tcm:Ingredient ;
+    rdfs:label "桂枝汤组成·大枣（十二枚）"@zh ;
+    tcm:ingredientOf tcmd:guizhitang ; tcm:ingredientHerb tcmd:da-zao ;
+    tcm:originalDose "十二枚"@zh ; tcm:sourceClause tcmd:tiaowen-12 .
+
+# 桂枝加葛根汤——原文版七味（条文 14 药物表，含麻黄三两；林亿按语存疑，两版并列见 tiaowen-14）
+tcmd:i-gjggt-1 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·葛根（四两）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:ge-gen ;
+    tcm:originalDose "四两"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+tcmd:i-gjggt-2 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·麻黄（三两，原文版）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:ma-huang ;
+    tcm:originalDose "三两"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+tcmd:i-gjggt-3 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·芍药（二两）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:shao-yao ;
+    tcm:originalDose "二两"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+tcmd:i-gjggt-4 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·生姜（三两）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:sheng-jiang ;
+    tcm:originalDose "三两"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+tcmd:i-gjggt-5 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·甘草（二两）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:gan-cao ;
+    tcm:originalDose "二两"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+tcmd:i-gjggt-6 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·大枣（十二枚）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:da-zao ;
+    tcm:originalDose "十二枚"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+tcmd:i-gjggt-7 a tcm:Ingredient ;
+    rdfs:label "桂枝加葛根汤组成·桂枝（二两）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-gegen-tang ; tcm:ingredientHerb tcmd:gui-zhi ;
+    tcm:originalDose "二两"@zh ; tcm:sourceClause tcmd:tiaowen-14 .
+
+# 桂枝加附子汤：加入的附子一枚（条文 20；CQ-02 验收要求带剂量，故建组成行；其余五味省略）
+tcmd:i-jfzt-fuzi a tcm:Ingredient ;
+    rdfs:label "桂枝加附子汤组成·附子（一枚）"@zh ;
+    tcm:ingredientOf tcmd:guizhi-jia-fuzi-tang ; tcm:ingredientHerb tcmd:fu-zi ;
+    tcm:originalDose "一枚"@zh ; tcm:sourceClause tcmd:tiaowen-20 .

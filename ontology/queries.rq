@@ -1,0 +1,124 @@
+# 胜任力问题（CQ）回归查询 —— 与 docs/docs-oa/OA-CQ-v0.1.md 一一对应。
+# 组织方式：每个 CQ 一块，头部注释为
+#   # === CQ-xx <问题> | 期望行数: N ===
+# scripts/check_ontology.py 按 "# ===" 切分、逐条执行，并把命中行数与期望值并排打印。
+# 通过标准（OA-CQ-v0.1）：行数 >= 1 且与期望一致；答案须带条文号；不得出现现代克数。
+
+# === CQ-01 桂枝汤由哪些药物组成，原文剂量各是多少？ | 期望行数: 5 ===
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?herbLabel ?dose ?cno WHERE {
+  ?i tcm:ingredientOf tcmd:guizhitang ;
+     tcm:ingredientHerb ?h ;
+     tcm:originalDose ?dose ;
+     tcm:sourceClause ?c .
+  ?h rdfs:label ?herbLabel .
+  ?c tcm:clauseNumber ?cno .
+}
+ORDER BY ?herbLabel
+
+# === CQ-02 桂枝加附子汤由哪首方加减而来？加了什么？ | 期望行数: 1 ===
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?motherLabel ?herbLabel ?dose ?cno WHERE {
+  tcmd:guizhi-jia-fuzi-tang tcm:modifies ?m ;
+                            tcm:addsHerb  ?h ;
+                            tcm:citedIn   ?c .
+  ?m rdfs:label ?motherLabel .
+  ?h rdfs:label ?herbLabel .
+  ?c tcm:clauseNumber ?cno .
+  OPTIONAL {
+    ?i tcm:ingredientOf tcmd:guizhi-jia-fuzi-tang ;
+       tcm:ingredientHerb ?h ;
+       tcm:originalDose ?dose .
+  }
+}
+
+# === CQ-03 桂枝去芍药汤与桂枝汤相比去了什么药？ | 期望行数: 1 ===
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?motherLabel ?herbLabel ?cno WHERE {
+  tcmd:guizhi-qu-shaoyao-tang tcm:modifies    ?m ;
+                              tcm:removesHerb ?h ;
+                              tcm:citedIn     ?c .
+  ?m rdfs:label ?motherLabel .
+  ?h rdfs:label ?herbLabel .
+  ?c tcm:clauseNumber ?cno .
+}
+
+# === CQ-04 桂枝加葛根汤与葛根汤如何鉴别？（汗出 vs 无汗，条文 14 vs 31） | 期望行数: 2 ===
+# 验收补充：条文 14 药物表含麻黄，回答时须同时引出其林亿按语（见 data.ttl tiaowen-14 的 annotationText）。
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?fangLabel (GROUP_CONCAT(?featLabel; separator="、") AS ?tesheng) (MIN(?tiao) AS ?tiao) WHERE {
+  VALUES ?f { tcmd:guizhi-jia-gegen-tang tcmd:gegen-tang }
+  ?f a tcm:Formula ; rdfs:label ?fangLabel ;
+     tcm:treats ?feat ; tcm:citedIn ?c .
+  ?c tcm:clauseNumber ?tiao .
+  ?feat rdfs:label ?featLabel .
+  FILTER NOT EXISTS {
+    VALUES ?other { tcmd:guizhi-jia-gegen-tang tcmd:gegen-tang }
+    FILTER(?other != ?f)
+    ?other tcm:treats ?feat .
+  }
+}
+GROUP BY ?f ?fangLabel
+ORDER BY ?fangLabel
+
+# === CQ-05 麻黄汤与桂枝汤的鉴别要点是什么？（条文 35 vs 12） | 期望行数: 2 ===
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?fangLabel (GROUP_CONCAT(?featLabel; separator="、") AS ?tesheng) (MIN(?tiao) AS ?tiao) WHERE {
+  VALUES ?f { tcmd:mahuang-tang tcmd:guizhitang }
+  ?f a tcm:Formula ; rdfs:label ?fangLabel ;
+     tcm:treats ?feat ; tcm:citedIn ?c .
+  ?c tcm:clauseNumber ?tiao .
+  ?feat rdfs:label ?featLabel .
+  FILTER NOT EXISTS {
+    VALUES ?other { tcmd:mahuang-tang tcmd:guizhitang }
+    FILTER(?other != ?f)
+    ?other tcm:treats ?feat .
+  }
+}
+GROUP BY ?f ?fangLabel
+ORDER BY ?fangLabel
+
+# === CQ-06 条文 12 的主症里，哪些出现在桂枝汤的适应症里？ | 期望行数: 5 ===
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?featLabel WHERE {
+  tcmd:tiaowen-12 tcm:mentionsFeature ?feat .
+  tcmd:guizhitang tcm:treats ?feat .
+  ?feat rdfs:label ?featLabel .
+}
+ORDER BY ?featLabel
+
+# === CQ-07 什么情况下"不可更行桂枝汤"？ | 期望行数: 2 ===
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?featLabel ?altLabel ?cno WHERE {
+  tcmd:guizhitang tcm:contraIndicatedFor ?feat .
+  ?feat rdfs:label ?featLabel .
+  ?alt a tcm:Formula ; tcm:treats ?feat ; rdfs:label ?altLabel ; tcm:citedIn ?c .
+  ?c tcm:clauseNumber ?cno .
+  FILTER(?alt != tcmd:guizhitang)
+}
+ORDER BY ?cno
+
+# === CQ-08 以桂枝汤为主治方的条文有哪几条？ | 期望行数: 6 ===
+# 只算"桂枝汤主之/宜桂枝汤"（12、42、234、276、372、387），
+# 不含顺带提及桂枝汤的条文（25、26、63 等）——citedIn 的语义约定保证了这一点。
+PREFIX tcm:  <https://tcmrx.example.org/ontology#>
+PREFIX tcmd: <https://tcmrx.example.org/data#>
+SELECT ?cno WHERE {
+  tcmd:guizhitang tcm:citedIn ?c .
+  ?c tcm:clauseNumber ?cno .
+}
+ORDER BY ?cno

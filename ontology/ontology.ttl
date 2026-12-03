@@ -1,0 +1,156 @@
+# 本体：中医方证教学（赛道 B · 桂枝汤类方）——最小概念层 v0.1
+# 依据：docs/docs-oa/OA-CQ-v0.1.md（8 条 CQ）与 OA-Glossary-Draft.md / OA-Conflict-Matrix.md
+# 原则：
+#   1) 只承载语义，不建模流程步骤（问诊/开方流程一律不建）；
+#   2) 每个元素都注明服务的 CQ，没有 CQ 需要的元素不建；
+#   3) 剂量只用原文单位（两/枚/升/斗…），不出现现代克数（Agent-Design-Card 风险边界）。
+#
+# CQ → 本体元素映射（验收用）：
+#   CQ-01 组成与原文剂量  → Formula + Ingredient(ingredientOf/ingredientHerb/originalDose/sourceClause) + Clause
+#   CQ-02 加减来源与加药  → modifies / addsHerb / citedIn（剂量由 Ingredient 承载）
+#   CQ-03 去了什么药      → modifies / removesHerb / citedIn
+#   CQ-04/05 两方鉴别     → contrastsWith / treats / citedIn（鉴别点=各自主治 Feature 的差异）
+#   CQ-06 条文主症∩主治   → mentionsFeature（Clause→Feature）与 treats 的交集
+#   CQ-07 禁忌条件与条文  → contraIndicatedFor / treats / citedIn
+#   CQ-08 主治条文列表    → citedIn / clauseNumber
+#
+# 有意不建的类（留档）：
+#   Pattern（证候）——OA-Conflict-Matrix #1 决定拆出 `Pattern:桂枝证`，但 8 条 CQ 无一涉及
+#   证候查询，按"不服务 CQ 的类不建"暂不建；后续 CQ 覆盖证候时再引入。
+#   炮制（去皮/炙/擘/切）——Glossary 待确认项，不建。
+#   别名机制——"杏子"等异名在数据层选用标准名（条文 63 写法）解决（Conflict-Matrix #2）。
+
+@prefix tcm:   <https://tcmrx.example.org/ontology#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+### ------------------------------------------------------------ 本体声明
+
+<https://tcmrx.example.org/ontology> a owl:Ontology ;
+    rdfs:label "中医方证教学本体（桂枝汤类方）"@zh ;
+    rdfs:comment "回答 OA-CQ-v0.1 八条胜任力问题的最小概念层。剂量一律原文单位，不做现代换算。"@zh ;
+    owl:versionInfo "v0.1" .
+
+### ------------------------------------------------------------ 类
+
+tcm:Formula a owl:Class ;
+    rdfs:label "方剂"@zh ;
+    rdfs:comment "《伤寒论》中有名称、有组成的方剂。同一方出现在多条条文时节点唯一，靠多条 citedIn 关联（Conflict-Matrix #5）。"@zh .
+
+tcm:Herb a owl:Class ;
+    rdfs:label "药物"@zh ;
+    rdfs:comment "组成方剂的单味药。注意与方名、证名区分（Conflict-Matrix #1：桂枝三个意思拆开）。"@zh .
+
+tcm:Ingredient a owl:Class ;
+    rdfs:label "组成"@zh ;
+    rdfs:comment "某方剂中某味药的配伍记录（中间类）。原文剂量与来源条文挂在它上面：剂量是\"某方里的某药\"的属性，不能挂在药物或方剂上。"@zh .
+
+tcm:Feature a owl:Class ;
+    rdfs:label "症状证候要点"@zh ;
+    rdfs:comment "主治症状、鉴别点、禁忌条件的统一表达。粒度按 CQ 验收标准取词（如\"恶风寒\"合并原文的啬啬恶寒/淅淅恶风，Glossary 待确认项）。"@zh .
+
+tcm:Clause a owl:Class ;
+    rdfs:label "条文"@zh ;
+    rdfs:comment "《伤寒论》原文条文（编号 1–398）。本类是为让 CITED_IN 能回答\"哪几条\"而假定，仓库代码类型中没有（见 docs-oa README）。"@zh .
+
+### 类之间互斥（OWL 2 DL 基本约束，防止建模事故）
+
+tcm:AllDisjointCore a owl:AllDisjointClasses ;
+    owl:members ( tcm:Formula tcm:Herb tcm:Ingredient tcm:Feature tcm:Clause ) .
+
+### ------------------------------------------------------------ 对象属性
+
+tcm:ingredientOf a owl:ObjectProperty ;
+    rdfs:label "属于方剂"@zh ;
+    rdfs:comment "组成 → 方剂。CQ-01。"@zh ;
+    rdfs:domain tcm:Ingredient ;
+    rdfs:range tcm:Formula .
+
+tcm:ingredientHerb a owl:ObjectProperty ;
+    rdfs:label "组成药物"@zh ;
+    rdfs:comment "组成 → 药物。CQ-01。"@zh ;
+    rdfs:domain tcm:Ingredient ;
+    rdfs:range tcm:Herb .
+
+tcm:sourceClause a owl:ObjectProperty ;
+    rdfs:label "来源条文"@zh ;
+    rdfs:comment "组成 → 条文：该配伍（含剂量）抄自哪条条文。CQ-01 要求每味药带条文号；方剂引用多条条文时（如桂枝汤 6 条），组成行各自标来源，避免歧义。"@zh ;
+    rdfs:domain tcm:Ingredient ;
+    rdfs:range tcm:Clause .
+
+tcm:modifies a owl:ObjectProperty ;
+    rdfs:label "加减自"@zh ;
+    rdfs:comment "衍生方 → 母方。加减写法统一为关系（Conflict-Matrix #6），原文佐证常为\"本云桂枝汤，今去芍药，加附子\"。CQ-02/03。"@zh ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Formula .
+
+tcm:addsHerb a owl:ObjectProperty ;
+    rdfs:label "加了药"@zh ;
+    rdfs:comment "衍生方 → 加入的药物。加的药若有原文剂量，另建 Ingredient 节点承载（如附子一枚，CQ-02 验收要求）。"@zh ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Herb .
+
+tcm:removesHerb a owl:ObjectProperty ;
+    rdfs:label "去了药"@zh ;
+    rdfs:comment "衍生方 → 去掉的药物。被去掉的药不建 Ingredient。CQ-03。"@zh ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Herb .
+
+tcm:treats a owl:ObjectProperty ;
+    rdfs:label "主治"@zh ;
+    rdfs:comment "方剂 → 症状证候要点。一个方多条主治场合（Conflict-Matrix #5）表现为对多条条文的 treats/citedIn 组合。CQ-04/05/06/07。"@zh ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Feature .
+
+tcm:mentionsFeature a owl:ObjectProperty ;
+    rdfs:label "条文主症"@zh ;
+    rdfs:comment "条文 → 症状证候要点：条文原文所述的主症。CQ-06 用它与 treats 求交集。"@zh ;
+    rdfs:domain tcm:Clause ;
+    rdfs:range tcm:Feature .
+
+tcm:citedIn a owl:ObjectProperty ;
+    rdfs:label "出自条文"@zh ;
+    rdfs:comment "方剂 → 条文。语义约定：只登记\"X汤主之 / 宜X汤\"的主治条文，不含顺带提及（CQ-08 验收标准明示排除条文 25、26、63 等）。"@zh ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Clause .
+
+tcm:contrastsWith a owl:ObjectProperty ;
+    rdfs:label "与相鉴别"@zh ;
+    rdfs:comment "方剂 ↔ 方剂，对称关系。鉴别点不挂在关系上，而是两方各自主治 Feature 的差异（近名易混按症状鉴别，不靠名字相似度，Conflict-Matrix #4）。CQ-04/05。"@zh ;
+    rdf:type owl:SymmetricProperty ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Formula .
+
+tcm:contraIndicatedFor a owl:ObjectProperty ;
+    rdfs:label "禁忌于"@zh ;
+    rdfs:comment "方剂 → 症状证候要点：出现该情形时不可更用此方（如条文 63/162\"不可更行桂枝汤\"）。CQ-07。"@zh ;
+    rdfs:domain tcm:Formula ;
+    rdfs:range tcm:Feature .
+
+### ------------------------------------------------------------ 数据属性
+
+tcm:originalDose a owl:DatatypeProperty ;
+    rdfs:label "原文剂量"@zh ;
+    rdfs:comment "组成 → 字符串（如\"三两\"\"十二枚\"\"半斤\"）。只用原文单位，禁止现代克数（设计卡风险边界；SHACL 强制）。"@zh ;
+    rdfs:domain tcm:Ingredient ;
+    rdfs:range xsd:string .
+
+tcm:clauseNumber a owl:DatatypeProperty ;
+    rdfs:label "条文号"@zh ;
+    rdfs:comment "条文 → 整数（1–398，宋本系统编号）。所有 CQ 的溯源都靠它。"@zh ;
+    rdfs:domain tcm:Clause ;
+    rdfs:range xsd:integer .
+
+tcm:originalText a owl:DatatypeProperty ;
+    rdfs:label "条文原文"@zh ;
+    rdfs:comment "条文 → 字符串：《伤寒论》原文（不含校注，校注见 annotationText，来源不同不得混用——Conflict-Matrix #3）。"@zh ;
+    rdfs:domain tcm:Clause ;
+    rdfs:range xsd:string .
+
+tcm:annotationText a owl:DatatypeProperty ;
+    rdfs:label "按语原文"@zh ;
+    rdfs:comment "条文 → 字符串：林亿等校注（\"臣亿等谨按\"）。与条文原文分字段并存、标来源，是 Conflict-Matrix #3\"原文与按语不一致两版并列\"的落地；CQ-04 验收要求能引出条文 14 的按语。"@zh ;
+    rdfs:domain tcm:Clause ;
+    rdfs:range xsd:string .
